@@ -29,6 +29,27 @@ class CatalogController {
       next(err);
     }
   };
+
+  updateProduct = async (req, res, next) => {
+    try {
+      const product = await this.catalogService.updateProduct(req.params.id, req.user, req.body);
+      res.status(200).json(product);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  deleteProduct = async (req, res, next) => {
+    try {
+      const archivedProduct = await this.catalogService.deleteProduct(req.params.id, req.user);
+      res.status(200).json({
+        message: 'Товар успішно знято з продажу (архівовано)',
+        product: archivedProduct,
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
 }
 
 module.exports = CatalogController;

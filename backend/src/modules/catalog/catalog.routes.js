@@ -30,4 +30,8 @@ router.post('/', authenticateJWT, requireStorefront, catalogController.createPro
 // Детальна інформація про конкретний товар
 router.get('/:id', catalogController.getProductById);
 
+// KPIEDU-13: Редагування товару та зняття з продажу (F-9)
+router.patch('/:id', authenticateJWT, requireStorefront, catalogController.updateProduct);
+router.delete('/:id', authenticateJWT, requireStorefront, catalogController.deleteProduct);
+
 module.exports = router;

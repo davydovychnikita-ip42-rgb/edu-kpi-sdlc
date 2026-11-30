@@ -154,6 +154,55 @@ class CatalogRepository extends BaseRepository {
     const { rows } = await this.db.query(query, params);
     return rows[0];
   }
+
+  async updateProduct(id, fields) {
+    const allowedColumns = {
+      categoryId: 'category_id',
+      title: 'title',
+      description: 'description',
+      material: 'material',
+      price: 'price',
+      stockQuantity: 'stock_quantity',
+      status: 'status',
+    };
+
+    const setClauses = [];
+    const params = [];
+    let paramIndex = 1;
+
+    for (const [key, column] of Object.entries(allowedColumns)) {
+      if (fields[key] !== undefined) {
+        setClauses.push(`${column} = $${paramIndex++}`);
+        params.push(fields[key]);
+      }
+    }
+
+    if (setClauses.length === 0) {
+      return this.findById(id);
+    }
+
+    params.push(id);
+    const query = `
+      UPDATE products
+      SET ${setClauses.join(', ')}
+      WHERE id = $${paramIndex}
+      RETURNING *
+    `;
+
+    const { rows } = await this.db.query(query, params);
+    return rows[0] || null;
+  }
+
+  async archiveProduct(id) {
+    const query = `
+      UPDATE products
+      SET status = 'ARCHIVED'
+      WHERE id = $1
+      RETURNING *
+    `;
+    const { rows } = await this.db.query(query, [id]);
+    return rows[0] || null;
+  }
 }
 
 module.exports = CatalogRepository;
