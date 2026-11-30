@@ -1,5 +1,6 @@
 const express = require('express');
 const db = require('../../config/db');
+const { authenticateJWT, requireStorefront } = require('../../middlewares/auth.middleware');
 const CatalogRepository = require('./catalog.repository');
 const CatalogService = require('./catalog.service');
 const CatalogController = require('./catalog.controller');
@@ -22,6 +23,9 @@ router.get('/categories', async (req, res, next) => {
 
 // KPIEDU-10: Каталог товарів із пагінацією та фільтрацією
 router.get('/', catalogController.getCatalog);
+
+// KPIEDU-12: Додавання власного товару на продаж (F-8)
+router.post('/', authenticateJWT, requireStorefront, catalogController.createProduct);
 
 // Детальна інформація про конкретний товар
 router.get('/:id', catalogController.getProductById);
