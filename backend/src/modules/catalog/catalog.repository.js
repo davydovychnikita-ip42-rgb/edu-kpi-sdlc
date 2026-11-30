@@ -4,6 +4,107 @@ class CatalogRepository extends BaseRepository {
   constructor(db) {
     super(db, 'products');
   }
+
+  async findAllPaginated({
+    limit,
+    offset,
+    categoryId,
+    material,
+    minPrice,
+    maxPrice,
+    sortBy = 'created_at',
+    sortOrder = 'DESC',
+  }) {
+    const conditions = ["p.status = 'ACTIVE'"];
+    const params = [];
+    let paramIndex = 1;
+
+    if (categoryId) {
+      conditions.push(`p.category_id = $${paramIndex++}`);
+      params.push(categoryId);
+    }
+
+    if (material) {
+      conditions.push(`p.material ILIKE $${paramIndex++}`);
+      params.push(`%${material}%`);
+    }
+
+    if (minPrice !== undefined) {
+      conditions.push(`p.price >= $${paramIndex++}`);
+      params.push(minPrice);
+    }
+
+    if (maxPrice !== undefined) {
+      conditions.push(`p.price <= $${paramIndex++}`);
+      params.push(maxPrice);
+    }
+
+    const whereClause = `WHERE ${conditions.join(' AND ')}`;
+
+    // Білий список полів сортування (захист від SQL-ін'єкцій)
+    const allowedSortFields = {
+      price: 'p.price',
+      created_at: 'p.created_at',
+      title: 'p.title',
+    };
+    const safeSortBy = allowedSortFields[sortBy] || 'p.created_at';
+    const safeSortOrder = sortOrder.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+
+    // Запит на загальну кількість для розрахунку сторінок
+    const countQuery = `SELECT COUNT(*) AS total FROM products p ${whereClause}`;
+    const countResult = await this.db.query(countQuery, params);
+    const totalItems = parseInt(countResult.rows[0].total, 10);
+
+    // Запит на поточну сторінку товарів
+    const dataParams = [...params, limit, offset];
+    const dataQuery = `
+      SELECT
+        p.id,
+        p.owner_id,
+        p.category_id,
+        c.name AS category_name,
+        c.slug AS category_slug,
+        p.title,
+        p.description,
+        p.material,
+        p.price,
+        p.stock_quantity,
+        p.status,
+        p.created_at,
+        u.full_name AS seller_name,
+        sp.shop_name
+      FROM products p
+      LEFT JOIN categories c ON p.category_id = c.id
+      LEFT JOIN users u ON p.owner_id = u.id
+      LEFT JOIN storefront_profiles sp ON p.owner_id = sp.user_id
+      ${whereClause}
+      ORDER BY ${safeSortBy} ${safeSortOrder}
+      LIMIT $${paramIndex++} OFFSET $${paramIndex++}
+    `;
+
+    const { rows } = await this.db.query(dataQuery, dataParams);
+
+    return { items: rows, totalItems };
+  }
+
+  async findByIdWithDetails(id) {
+    const query = `
+      SELECT
+        p.*,
+        c.name AS category_name,
+        c.slug AS category_slug,
+        u.full_name AS seller_name,
+        sp.shop_name,
+        sp.rating AS shop_rating
+      FROM products p
+      LEFT JOIN categories c ON p.category_id = c.id
+      LEFT JOIN users u ON p.owner_id = u.id
+      LEFT JOIN storefront_profiles sp ON p.owner_id = sp.user_id
+      WHERE p.id = $1
+    `;
+    const { rows } = await this.db.query(query, [id]);
+    return rows[0] || null;
+  }
 }
 
 module.exports = CatalogRepository;
