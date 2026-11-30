@@ -20,6 +20,15 @@ class CatalogController {
       next(err);
     }
   };
+  
+  createProduct = async (req, res, next) => {
+    try {
+      const product = await this.catalogService.createProduct(req.user.id, req.body);
+      res.status(201).json(product);
+    } catch (err) {
+      next(err);
+    }
+  };
 }
 
 module.exports = CatalogController;

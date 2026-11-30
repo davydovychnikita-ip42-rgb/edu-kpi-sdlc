@@ -105,6 +105,55 @@ class CatalogRepository extends BaseRepository {
     const { rows } = await this.db.query(query, [id]);
     return rows[0] || null;
   }
+  async findUserSellPermissions(userId) {
+    const query = `
+      SELECT id, is_storefront_active, is_banned, can_sell
+      FROM users
+      WHERE id = $1
+    `;
+    const { rows } = await this.db.query(query, [userId]);
+    return rows[0] || null;
+  }
+
+  async createProduct({
+    ownerId,
+    categoryId,
+    title,
+    description,
+    material,
+    price,
+    stockQuantity,
+    status,
+  }) {
+    const query = `
+      INSERT INTO products (
+        owner_id,
+        category_id,
+        title,
+        description,
+        material,
+        price,
+        stock_quantity,
+        status
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING *
+    `;
+
+    const params = [
+      ownerId,
+      categoryId || null,
+      title,
+      description || null,
+      material || null,
+      price,
+      stockQuantity,
+      status,
+    ];
+
+    const { rows } = await this.db.query(query, params);
+    return rows[0];
+  }
 }
 
 module.exports = CatalogRepository;

@@ -1,4 +1,4 @@
-const { BadRequestError, NotFoundError } = require('../../shared/errors/AppError');
+const { BadRequestError, ForbiddenError, NotFoundError } = require('../../shared/errors/AppError');
 
 class CatalogService {
   constructor(catalogRepository) {
@@ -64,6 +64,58 @@ class CatalogService {
     }
 
     return product;
+  }
+
+  async createProduct(ownerId, payload) {
+    // 1. Перевірка прав користувача (ASR-2: Режим вітрини, F-12: Обмеження акаунту)
+    const user = await this.catalogRepository.findUserSellPermissions(ownerId);
+
+    if (!user) {
+      throw new NotFoundError('Користувача не знайдено');
+    }
+
+    if (user.is_banned) {
+      throw new ForbiddenError('Ваш акаунт заблоковано адміністратором');
+    }
+
+    if (!user.can_sell) {
+      throw new ForbiddenError('Вам заборонено виставляти товари на продаж');
+    }
+
+    if (!user.is_storefront_active) {
+      throw new ForbiddenError('Активуйте «Режим вітрини» у профілі, щоб додавати товари');
+    }
+
+    // 2. Валідація вхідних даних товару
+    const { title, description, material, categoryId } = payload;
+    const price = Number(payload.price);
+    const stockQuantity = payload.stockQuantity !== undefined ? Number(payload.stockQuantity) : 1;
+
+    if (!title || typeof title !== 'string' || title.trim().length < 2) {
+      throw new BadRequestError('Назва товару обов’язкова і має містити мінімум 2 символи');
+    }
+
+    if (Number.isNaN(price) || price < 0) {
+      throw new BadRequestError('Ціна товару має бути невід’ємним числом');
+    }
+
+    if (!Number.isInteger(stockQuantity) || stockQuantity < 0) {
+      throw new BadRequestError('Кількість товару на складі має бути цілим невід’ємним числом');
+    }
+
+    const status = stockQuantity > 0 ? 'ACTIVE' : 'OUT_OF_STOCK';
+
+    // 3. Збереження товару в БД
+    return this.catalogRepository.createProduct({
+      ownerId,
+      categoryId,
+      title: title.trim(),
+      description: description ? description.trim() : null,
+      material: material ? material.trim() : null,
+      price,
+      stockQuantity,
+      status,
+    });
   }
 }
 
