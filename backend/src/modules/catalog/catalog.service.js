@@ -117,6 +117,105 @@ class CatalogService {
       status,
     });
   }
+
+  async updateProduct(productId, user, payload) {
+    const product = await this.catalogRepository.findById(productId);
+
+    if (!product) {
+      throw new NotFoundError('Товар не знайдено');
+    }
+
+    // Перевірка прав власника ресурсу (ASR-2)
+    if (product.owner_id !== user.id && user.role !== 'ADMIN') {
+      throw new ForbiddenError('Ви не маєте прав редагувати чужий товар');
+    }
+
+    // Перевірка на блокування акаунту (F-12)
+    if (user.role !== 'ADMIN') {
+      const userPermissions = await this.catalogRepository.findUserSellPermissions(user.id);
+      if (userPermissions && userPermissions.is_banned) {
+        throw new ForbiddenError('Ваш акаунт заблоковано адміністратором');
+      }
+    }
+
+    const updates = {};
+
+    if (payload.title !== undefined) {
+      if (typeof payload.title !== 'string' || payload.title.trim().length < 2) {
+        throw new BadRequestError('Назва товару має містити мінімум 2 символи');
+      }
+      updates.title = payload.title.trim();
+    }
+
+    if (payload.description !== undefined) {
+      updates.description = payload.description ? String(payload.description).trim() : null;
+    }
+
+    if (payload.material !== undefined) {
+      updates.material = payload.material ? String(payload.material).trim() : null;
+    }
+
+    if (payload.categoryId !== undefined) {
+      updates.categoryId = payload.categoryId || null;
+    }
+
+    if (payload.price !== undefined) {
+      const price = Number(payload.price);
+      if (Number.isNaN(price) || price < 0) {
+        throw new BadRequestError('Ціна товару має бути невід’ємним числом');
+      }
+      updates.price = price;
+    }
+
+    if (payload.stockQuantity !== undefined) {
+      const stockQuantity = Number(payload.stockQuantity);
+      if (!Number.isInteger(stockQuantity) || stockQuantity < 0) {
+        throw new BadRequestError('Кількість товару має бути цілим невід’ємним числом');
+      }
+      updates.stockQuantity = stockQuantity;
+    }
+
+    if (payload.status !== undefined) {
+      const allowedStatuses = ['ACTIVE', 'HIDDEN', 'ARCHIVED', 'OUT_OF_STOCK'];
+      if (!allowedStatuses.includes(payload.status)) {
+        throw new BadRequestError(`Некоректний статус. Допустимі значення: ${allowedStatuses.join(', ')}`);
+      }
+      updates.status = payload.status;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      throw new BadRequestError('Не передано жодного поля для оновлення');
+    }
+
+    // Автоматична синхронізація статусу при зміні залишку на складі
+    if (updates.stockQuantity !== undefined && updates.status === undefined) {
+      if (updates.stockQuantity === 0 && product.status === 'ACTIVE') {
+        updates.status = 'OUT_OF_STOCK';
+      } else if (updates.stockQuantity > 0 && product.status === 'OUT_OF_STOCK') {
+        updates.status = 'ACTIVE';
+      }
+    }
+
+    return this.catalogRepository.updateProduct(productId, updates);
+  }
+
+  async deleteProduct(productId, user) {
+    const product = await this.catalogRepository.findById(productId);
+
+    if (!product) {
+      throw new NotFoundError('Товар не знайдено');
+    }
+
+    if (product.owner_id !== user.id && user.role !== 'ADMIN') {
+      throw new ForbiddenError('Ви не маєте прав зняти з продажу чужий товар');
+    }
+
+    if (product.status === 'ARCHIVED') {
+      throw new BadRequestError('Товар уже знято з продажу');
+    }
+
+    return this.catalogRepository.archiveProduct(productId);
+  }
 }
 
 module.exports = CatalogService;
