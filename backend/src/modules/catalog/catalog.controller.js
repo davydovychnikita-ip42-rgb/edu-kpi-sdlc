@@ -50,6 +50,15 @@ class CatalogController {
       next(err);
     }
   };
+
+  searchProducts = async (req, res, next) => {
+    try {
+      const result = await this.catalogService.searchProducts(req.query);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
 }
 
 module.exports = CatalogController;

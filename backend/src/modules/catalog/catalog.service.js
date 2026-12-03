@@ -5,6 +5,23 @@ class CatalogService {
     this.catalogRepository = catalogRepository;
   }
 
+  normalizeSearchParam(value, fieldName) {
+    if (value === undefined || value === null) {
+      return undefined;
+    }
+
+    const trimmed = String(value).trim();
+    if (!trimmed) {
+      return undefined;
+    }
+
+    if (trimmed.length > 100) {
+      throw new BadRequestError(`Параметр ${fieldName} не може перевищувати 100 символів`);
+    }
+
+    return trimmed;
+  }
+
   async getCatalog(queryParams) {
     const page = parseInt(queryParams.page, 10) || 1;
     const limit = parseInt(queryParams.limit, 10) || 12;
@@ -28,11 +45,18 @@ class CatalogService {
       throw new BadRequestError('minPrice не може бути більшим за maxPrice');
     }
 
+    const search = this.normalizeSearchParam(queryParams.q ?? queryParams.search, 'q');
+    const title = this.normalizeSearchParam(queryParams.title, 'title');
+    const type = this.normalizeSearchParam(queryParams.type ?? queryParams.category, 'type');
+
     const offset = (page - 1) * limit;
 
     const { items, totalItems } = await this.catalogRepository.findAllPaginated({
       limit,
       offset,
+      search,
+      title,
+      type,
       categoryId: queryParams.categoryId,
       material: queryParams.material,
       minPrice,
@@ -56,6 +80,23 @@ class CatalogService {
     };
   }
 
+  async searchProducts(queryParams) {
+    const search = this.normalizeSearchParam(queryParams.q ?? queryParams.search, 'q');
+    const title = this.normalizeSearchParam(queryParams.title, 'title');
+    const type = this.normalizeSearchParam(queryParams.type ?? queryParams.category, 'type');
+
+    if (!search && !title && !type) {
+      throw new BadRequestError('Вкажіть пошуковий параметр: q, title або type');
+    }
+
+    return this.getCatalog({
+      ...queryParams,
+      q: search,
+      title,
+      type,
+    });
+  }
+
   async getProductById(id) {
     const product = await this.catalogRepository.findByIdWithDetails(id);
 
@@ -67,7 +108,6 @@ class CatalogService {
   }
 
   async createProduct(ownerId, payload) {
-    // 1. Перевірка прав користувача (ASR-2: Режим вітрини, F-12: Обмеження акаунту)
     const user = await this.catalogRepository.findUserSellPermissions(ownerId);
 
     if (!user) {
@@ -86,7 +126,6 @@ class CatalogService {
       throw new ForbiddenError('Активуйте «Режим вітрини» у профілі, щоб додавати товари');
     }
 
-    // 2. Валідація вхідних даних товару
     const { title, description, material, categoryId } = payload;
     const price = Number(payload.price);
     const stockQuantity = payload.stockQuantity !== undefined ? Number(payload.stockQuantity) : 1;
@@ -105,7 +144,6 @@ class CatalogService {
 
     const status = stockQuantity > 0 ? 'ACTIVE' : 'OUT_OF_STOCK';
 
-    // 3. Збереження товару в БД
     return this.catalogRepository.createProduct({
       ownerId,
       categoryId,
@@ -125,12 +163,10 @@ class CatalogService {
       throw new NotFoundError('Товар не знайдено');
     }
 
-    // Перевірка прав власника ресурсу (ASR-2)
     if (product.owner_id !== user.id && user.role !== 'ADMIN') {
       throw new ForbiddenError('Ви не маєте прав редагувати чужий товар');
     }
 
-    // Перевірка на блокування акаунту (F-12)
     if (user.role !== 'ADMIN') {
       const userPermissions = await this.catalogRepository.findUserSellPermissions(user.id);
       if (userPermissions && userPermissions.is_banned) {
@@ -187,7 +223,6 @@ class CatalogService {
       throw new BadRequestError('Не передано жодного поля для оновлення');
     }
 
-    // Автоматична синхронізація статусу при зміні залишку на складі
     if (updates.stockQuantity !== undefined && updates.status === undefined) {
       if (updates.stockQuantity === 0 && product.status === 'ACTIVE') {
         updates.status = 'OUT_OF_STOCK';

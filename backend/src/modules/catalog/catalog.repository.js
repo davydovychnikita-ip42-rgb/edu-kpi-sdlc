@@ -5,19 +5,53 @@ class CatalogRepository extends BaseRepository {
     super(db, 'products');
   }
 
+  escapeLikePattern(value) {
+    return value.replace(/[\\%_]/g, '\\$&');
+  }
+
   async findAllPaginated({
-    limit,
-    offset,
-    categoryId,
-    material,
-    minPrice,
-    maxPrice,
-    sortBy = 'created_at',
-    sortOrder = 'DESC',
-  }) {
+                           limit,
+                           offset,
+                           search,
+                           title,
+                           type,
+                           categoryId,
+                           material,
+                           minPrice,
+                           maxPrice,
+                           sortBy = 'created_at',
+                           sortOrder = 'DESC',
+                         }) {
     const conditions = ["p.status = 'ACTIVE'"];
     const params = [];
     let paramIndex = 1;
+
+    // Універсальний пошук: збіг за назвою товару АБО видом (назвою/slug категорії)
+    if (search) {
+      const pattern = `%${this.escapeLikePattern(search)}%`;
+      conditions.push(
+          `(p.title ILIKE $${paramIndex} ESCAPE '\\' OR c.name ILIKE $${paramIndex} ESCAPE '\\' OR c.slug ILIKE $${paramIndex} ESCAPE '\\')`
+      );
+      params.push(pattern);
+      paramIndex++;
+    }
+
+    // Пошук суто за назвою товару
+    if (title) {
+      const pattern = `%${this.escapeLikePattern(title)}%`;
+      conditions.push(`p.title ILIKE $${paramIndex++} ESCAPE '\\'`);
+      params.push(pattern);
+    }
+
+    // Пошук суто за видом товару (назва або slug категорії)
+    if (type) {
+      const pattern = `%${this.escapeLikePattern(type)}%`;
+      conditions.push(
+          `(c.name ILIKE $${paramIndex} ESCAPE '\\' OR c.slug ILIKE $${paramIndex} ESCAPE '\\')`
+      );
+      params.push(pattern);
+      paramIndex++;
+    }
 
     if (categoryId) {
       conditions.push(`p.category_id = $${paramIndex++}`);
@@ -25,8 +59,9 @@ class CatalogRepository extends BaseRepository {
     }
 
     if (material) {
-      conditions.push(`p.material ILIKE $${paramIndex++}`);
-      params.push(`%${material}%`);
+      const pattern = `%${this.escapeLikePattern(material)}%`;
+      conditions.push(`p.material ILIKE $${paramIndex++} ESCAPE '\\'`);
+      params.push(pattern);
     }
 
     if (minPrice !== undefined) {
@@ -41,7 +76,6 @@ class CatalogRepository extends BaseRepository {
 
     const whereClause = `WHERE ${conditions.join(' AND ')}`;
 
-    // Білий список полів сортування (захист від SQL-ін'єкцій)
     const allowedSortFields = {
       price: 'p.price',
       created_at: 'p.created_at',
@@ -50,12 +84,16 @@ class CatalogRepository extends BaseRepository {
     const safeSortBy = allowedSortFields[sortBy] || 'p.created_at';
     const safeSortOrder = sortOrder.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
-    // Запит на загальну кількість для розрахунку сторінок
-    const countQuery = `SELECT COUNT(*) AS total FROM products p ${whereClause}`;
+    // JOIN categories обов'язковий, оскільки у WHERE можуть бути умови по c.name / c.slug
+    const countQuery = `
+      SELECT COUNT(*) AS total
+      FROM products p
+      LEFT JOIN categories c ON p.category_id = c.id
+      ${whereClause}
+    `;
     const countResult = await this.db.query(countQuery, params);
     const totalItems = parseInt(countResult.rows[0].total, 10);
 
-    // Запит на поточну сторінку товарів
     const dataParams = [...params, limit, offset];
     const dataQuery = `
       SELECT

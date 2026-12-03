@@ -21,6 +21,8 @@ router.get('/categories', async (req, res, next) => {
   }
 });
 
+router.get('/search', catalogController.searchProducts);
+
 // KPIEDU-10: Каталог товарів із пагінацією та фільтрацією
 router.get('/', catalogController.getCatalog);
 
