@@ -1,4 +1,4 @@
-const { validateRegisterInput } = require('./auth.validation');
+const { validateRegisterInput, validateLoginInput } = require('./auth.validation');
 
 class AuthController {
     constructor(authService) {
@@ -13,6 +13,20 @@ class AuthController {
             res.status(201).json({
                 status: 'success',
                 data: { user },
+            });
+        } catch (err) {
+            next(err);
+        }
+    };
+
+    login = async (req, res, next) => {
+        try {
+            const validatedData = validateLoginInput(req.body);
+            const result = await this.authService.login(validatedData);
+
+            res.status(200).json({
+                status: 'success',
+                data: result,
             });
         } catch (err) {
             next(err);
