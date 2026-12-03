@@ -38,4 +38,22 @@ function validateRegisterInput({ email, password, fullName, phone }) {
     };
 }
 
-module.exports = { validateRegisterInput };
+function validateLoginInput({ email, password }) {
+    if (!email || typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
+        throw new BadRequestError('Вкажіть коректну електронну пошту');
+    }
+
+    if (!password || typeof password !== 'string' || password.length === 0) {
+        throw new BadRequestError('Вкажіть пароль');
+    }
+
+    return {
+        email: email.trim().toLowerCase(),
+        password,
+    };
+}
+
+module.exports = {
+    validateRegisterInput,
+    validateLoginInput,
+};
