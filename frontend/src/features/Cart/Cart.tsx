@@ -12,7 +12,7 @@ function Cart () {
   const dispatch = useAppDispatch();
 
   return (
-    <main className={styles.main}>
+    <main>
       <div className={styles.toolbarWrapper}>
         <div className={styles.toolbar}>
         <h2 className={styles.title}>Кошик</h2>

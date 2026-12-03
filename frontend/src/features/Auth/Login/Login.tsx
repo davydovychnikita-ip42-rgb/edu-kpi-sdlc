@@ -12,28 +12,28 @@ function Login() {
   const navigate = useNavigate();
 
   const handleLogin = () => {
-    dispatch(login());
+    dispatch(login({ email, password }));
     navigate('/');
   }
 
   return (
     <div className={stylesAuth.form}>
       <h1>
-        Login
+        Вхід
       </h1>
       <form onSubmit={(event) => {event.preventDefault()}}>
         <div className={stylesAuth.inputWrapper}>
-          <label htmlFor='emailInput'>Email</label>
+          <label htmlFor='emailInput'>Електронна пошта</label>
           <input type='email' id='emailInput' value={email} onChange={(e) => {setEmail(e.target.value)}}></input>
         </div>
         <div className={stylesAuth.inputWrapper}>
-          <label htmlFor='passwordInput'>Password</label>
+          <label htmlFor='passwordInput'>Пароль</label>
           <input type='password' id='passwordInput' value={password} onChange={(e) => {setPassword(e.target.value)}}></input>
         </div>
       </form>
       <div className={stylesAuth.actionWrapper}>
         <button onClick={handleLogin}>
-          Login
+          Увійти
         </button>
       </div>
       <p className={stylesAuth.otherWrapper}>

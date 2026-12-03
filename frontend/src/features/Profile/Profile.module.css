@@ -1,0 +1,15 @@
+.fieldInfo {
+  width: 100%;
+  display: flex;
+  justify-content: stretch;
+  align-items: center;
+  padding: var(--container-padding);
+  margin: 0 20%;
+}
+.fieldInfo h3 {
+  flex: 1;
+}
+.fieldInfo p {
+  flex: 1;
+  text-align: center;
+}

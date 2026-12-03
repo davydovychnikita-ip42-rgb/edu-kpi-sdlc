@@ -1,0 +1,12 @@
+.productWrapper {
+  width: 33%;
+  padding: var(--container-padding);
+}
+.wrapper {
+  display: flex;
+  flex-flow: row wrap;
+  justify-content: center;
+}
+.wrapper button {
+  margin: var(--container-padding) var(--container-padding) 0;
+}

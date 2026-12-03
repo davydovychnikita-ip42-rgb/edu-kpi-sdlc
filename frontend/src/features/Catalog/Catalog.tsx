@@ -25,23 +25,23 @@ function Catalog () {
         </div>
       </div>
       <div className={styles.catalog}>
-            {products.map((product) => {
-              return (
-                <div className={styles.productWrapper}>
-                  <Product 
-                    product={product}
-                    additional={
-                      <ProductAction
-                        handleAddToCart={() => {dispatch(addProduct({ product: product, quantity: 1 }))}}
-                        isInCart={cart[product.id] !== undefined}
-                        isEnoughAtStock={product.stockQuantity > 0}
-                      />
-                    }
-                    key={product.id}
+        {products.map((product) => {
+          return (
+            <div className={styles.productWrapper}>
+              <Product 
+                product={product}
+                additional={
+                  <ProductAction
+                    handleAddToCart={() => {dispatch(addProduct({ product: product, quantity: 1 }))}}
+                    isInCart={cart[product.id] !== undefined}
+                    isEnoughAtStock={product.stockQuantity > 0}
                   />
-                </div>
-              );
-            })}
+                }
+                key={product.id}
+              />
+            </div>
+          );
+        })}
       </div>
     </main>
   );

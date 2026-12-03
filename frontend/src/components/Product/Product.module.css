@@ -14,12 +14,11 @@
   text-align: center;
   text-wrap-mode: wrap;
 }
-.container p {
+.description {
   margin: var(--container-padding) 0;
-  padding-bottom: calc(2 * var(--container-padding));
 
   text-align: center;
-  max-height: 10rem;
+  height: 5rem;
   overflow: hidden;
 }
 .info {
