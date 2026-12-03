@@ -32,6 +32,17 @@ class AuthController {
             next(err);
         }
     };
+
+    getMe = async (req, res, next) => {
+        try {
+            res.status(200).json({
+                status: 'success',
+                data: { user: req.user },
+            });
+        } catch (err) {
+            next(err);
+        }
+    };
 }
 
 module.exports = AuthController;
