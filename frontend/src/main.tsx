@@ -11,6 +11,7 @@ import Profile from './features/Profile/Profile.tsx';
 import Layout from './features/Auth/Layout.tsx';
 import Register from './features/Auth/Register/Register.tsx';
 import Login from './features/Auth/Login/Login.tsx';
+import Storefront from './features/Storefront/Storefront.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -19,8 +20,11 @@ createRoot(document.getElementById('root')!).render(
         <Routes>
           <Route element={<App />}>
             <Route index element={<Catalog />} />
-            <Route path='/cart' element={<Cart />} />
-            <Route path='/profile' element={<Profile />} />
+            <Route path='cart' element={<Cart />} />
+            <Route path='profile'>
+              <Route index element={<Profile />} />
+              <Route path='storefront' element={<Storefront />} />
+            </Route>
           </Route>
           <Route element={<Layout />}>
             <Route path='register' element={<Register />} />

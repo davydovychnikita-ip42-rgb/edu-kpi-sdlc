@@ -1,0 +1,50 @@
+.container {
+  padding: var(--container-padding);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.inputWrapper {
+  display: flex;
+  flex-flow: row nowrap;
+  justify-content: space-between;
+  align-items: center;
+
+  
+  width: 100%;
+  /* padding-bottom: var(--container-padding); */
+  margin: var(--container-padding) 0;
+}
+.inputWrapper label {
+  flex: 0.5;
+  text-align: center;
+  font-size: 2rem;
+  font-weight: bold;
+}
+.inputWrapper input,
+.inputWrapper textarea {
+  margin-left: var(--container-margin);
+  flex: 1;
+  padding: var(--container-padding);
+}
+.inputWrapper textarea {
+  resize: vertical;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.form {
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: center;
+
+  background-color: var(--background-color-secondary);
+  border: var(--border);
+  border-radius: var(--border-radius);
+  width: 100%;
+
+  padding: var(--container-padding);
+  box-shadow: var(--container-shadow);
+}
