@@ -1,0 +1,16 @@
+.productsList {
+  display: flex;
+  flex-flow: column nowrap;
+}
+.product {
+  margin-left: var(--container-margin);
+}
+.listHeading {
+  margin-bottom: var(--container-padding);
+}
+
+.total {
+  border: var(--border);
+  background-color: var(--background-color-total);
+  padding: var(--container-padding);
+}

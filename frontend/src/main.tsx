@@ -12,6 +12,8 @@ import Layout from './features/Auth/Layout.tsx';
 import Register from './features/Auth/Register/Register.tsx';
 import Login from './features/Auth/Login/Login.tsx';
 import Storefront from './features/Storefront/Storefront.tsx';
+import Checkout from './features/Checkout/Checkout.tsx';
+import SuccessPage from './features/Checkout/SuccessPage.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -24,6 +26,10 @@ createRoot(document.getElementById('root')!).render(
             <Route path='profile'>
               <Route index element={<Profile />} />
               <Route path='storefront' element={<Storefront />} />
+            </Route>
+            <Route path='checkout'>
+              <Route index element={<Checkout />}/>
+              <Route path='success' element={<SuccessPage />} />
             </Route>
           </Route>
           <Route element={<Layout />}>
