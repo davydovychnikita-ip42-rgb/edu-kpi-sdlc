@@ -1,4 +1,5 @@
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE EXTENSION IF NOT EXISTS "pg_trgm";
 
 DO $$ BEGIN
     CREATE TYPE user_role AS ENUM ('USER', 'ADMIN');
@@ -130,6 +131,10 @@ CREATE INDEX IF NOT EXISTS idx_products_catalog_filter ON products(status, categ
 CREATE INDEX IF NOT EXISTS idx_products_owner ON products(owner_id);
 CREATE INDEX IF NOT EXISTS idx_orders_buyer ON orders(buyer_id);
 CREATE INDEX IF NOT EXISTS idx_order_items_seller ON order_items(seller_id);
+CREATE INDEX IF NOT EXISTS idx_products_title_trgm
+    ON products USING gin (title gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_categories_name_trgm
+    ON categories USING gin (name gin_trgm_ops);
 
 INSERT INTO categories (name, slug) VALUES
     ('Кераміка та посуд', 'ceramics-and-tableware'),
