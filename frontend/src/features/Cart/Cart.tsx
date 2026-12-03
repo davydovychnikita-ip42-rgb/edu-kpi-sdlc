@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import Product from '../../components/Product/Product';
 import styles from './Cart.module.css';
@@ -10,6 +11,11 @@ function Cart () {
   const total = useAppSelector((state) => state.cart.total);
 
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  
+  const handleCheckout = () => {
+    navigate('/checkout');
+  }
 
   return (
     <main>
@@ -20,7 +26,7 @@ function Cart () {
           {total !== 0 &&
             <p className={styles.total}>Загальна вартість: {total}</p>
           }
-          <button disabled={total === 0}>Оформити замовлення</button>
+          <button disabled={total === 0} onClick={handleCheckout}>Оформити замовлення</button>
         </div>
         </div>
       </div>
