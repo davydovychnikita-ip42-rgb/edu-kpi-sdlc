@@ -1,19 +1,25 @@
 import { useState } from 'react';
 import type { ProductType } from '../../types/types';
 import EditProductForm from './EditProductForm';
-import { useAppSelector } from '../../app/hooks';
+import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import Product from '../../components/Product/Product';
 import styles from './Storefront.module.css';
+import { deleteProduct } from './storefrontSlice';
 
 function Storefront() {
   const [isProductEdited, setIsProductEdited] = useState(false);
   const [productEdited, setProductEdited] = useState<ProductType | null>(null);
 
   const products = useAppSelector((state) => state.storefront.products);
+  const dispatch = useAppDispatch();
 
   const handleEdit = (product: ProductType) => {
     setProductEdited(product);
     setIsProductEdited(true);
+  }
+
+  const handleDelete = (productId: string) => {
+    dispatch(deleteProduct({ productId }));
   }
 
   return (
@@ -33,6 +39,7 @@ function Storefront() {
                     additional={(
                       <div className={styles.wrapper}>
                         <button onClick={() => {handleEdit(product)}}>Редагувати</button>
+                        <button onClick={() => {handleDelete(product.id)}}>Видалити</button>
                       </div>
                     )}
                   />

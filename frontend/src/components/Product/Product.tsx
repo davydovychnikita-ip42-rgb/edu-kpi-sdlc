@@ -6,11 +6,18 @@ interface ProductProps {
   additional?: React.ReactElement | null,
 }
 
+function cropText(text: string, textLength: number) {
+  if (text.length <= textLength) {
+    return text;
+  }
+  return text.slice(0, textLength).concat('...');
+}
+
 function Product ({ product, additional = null }: ProductProps) {
   return (
     <div className={styles.container}>
-      <h2>{product.title}</h2>
-      <p>{product.description}</p>
+      <h2>{cropText(product.title, 20)}</h2>
+      <p className={styles.description}>{cropText(product.description, 60)}</p>
       <div className={styles.info}>
         <div className={styles.numbersWrapper}>
           <div className={styles.price}>{product.price}грн</div>

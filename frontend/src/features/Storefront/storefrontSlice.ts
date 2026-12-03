@@ -48,8 +48,11 @@ const storefrontSlice = createSlice({
       state.products[existingProductIndex].price = action.payload.price;
       state.products[existingProductIndex].stockQuantity = action.payload.quantity;
     },
+    deleteProduct: (state, action: PayloadAction<{ productId: string }>) => {
+      state.products = state.products.filter((product) => product.id !== action.payload.productId);
+    },
   }
 });
 
-export const { createProduct, editProduct } = storefrontSlice.actions;
+export const { createProduct, editProduct, deleteProduct } = storefrontSlice.actions;
 export default storefrontSlice.reducer;

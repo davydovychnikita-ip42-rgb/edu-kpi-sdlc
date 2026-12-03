@@ -4,9 +4,9 @@
 }
 .wrapper {
   display: flex;
-  flex-flow: row;
+  flex-flow: row wrap;
   justify-content: center;
 }
 .wrapper button {
-  margin: var(--container-padding);
+  margin: var(--container-padding) var(--container-padding) 0;
 }

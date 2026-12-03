@@ -61,7 +61,7 @@ function EditProductForm({ product, handleClose }: EditProductFormProps) {
   return (
     <main>
       <div className='container'>
-        <h2>{product === null ? 'Створення продукту' : 'Редагування Продукту'}</h2>
+        <h2>{product === null ? 'Створення продукту' : `Редагування продукту "${product.title}"`}</h2>
       </div>
       <div className='container'>
         <button onClick={handleClose}>Назад</button>
