@@ -4,6 +4,7 @@ const {
   NotFoundError,
   ConflictError,
 } = require('../../shared/errors/AppError');
+const { scheduleOrderExpiration } = require('../../queues/payment.queue');
 
 class OrdersService {
   constructor(ordersRepository) {
@@ -137,11 +138,26 @@ class OrdersService {
 
       await client.query('COMMIT');
 
+      try {
+        await scheduleOrderExpiration(order.id);
+      } catch (queueErr) {
+        console.error(
+            `[OrdersService] Failed to schedule expiration timer for order ${order.id}:`,
+            queueErr.message
+        );
+      }
+
+      const publicBaseUrl = (
+          process.env.PUBLIC_API_URL || `http://localhost:${process.env.PORT || 5000}`
+      ).replace(/\/$/, '');
+
       return {
         ...order,
         paymentStatus: payment.status,
+        paymentUrl: `${publicBaseUrl}/api/v1/payments/mock/checkout/${order.id}`,
         items: createdItems,
       };
+
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
