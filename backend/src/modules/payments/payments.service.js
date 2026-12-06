@@ -5,6 +5,7 @@ const {
     cancelOrderExpiration,
 } = require('../../queues/payment.queue');
 const { signWebhookPayload } = require('./payments.validation');
+const { notifyUser } = require('../../shared/realtime/socketEmitter');
 
 class PaymentsService {
     constructor(paymentsRepository) {
@@ -72,10 +73,23 @@ class PaymentsService {
                 // Скасовуємо 15-хвилинний таймер автоскасування резерву
                 await cancelOrderExpiration(orderId);
 
-                // Точка інтеграції з майбутнім WebSocket / Notification модулем
+                // WebSocket-сповіщення покупця та майстрів через Redis Emitter
                 const sellerIds = [...new Set(orderItems.map((i) => i.seller_id))];
+                const notification = {
+                    orderId,
+                    orderStatus: 'Paid',
+                    paymentStatus: 'SUCCESS',
+                    message: 'Замовлення оплачено',
+                    timestamp: new Date().toISOString(),
+                };
+
+                notifyUser(record.buyer_id, 'order:status_updated', notification);
+                for (const sellerId of sellerIds) {
+                    notifyUser(sellerId, 'order:status_updated', notification);
+                }
+
                 console.log(
-                    `[PaymentWorker] Order ${orderId} marked as Paid (tx: ${externalTransactionId}). Notify buyer ${record.buyer_id} and sellers [${sellerIds.join(', ')}].`
+                    `[PaymentWorker] Order ${orderId} marked as Paid (tx: ${externalTransactionId}). Notified buyer ${record.buyer_id} and sellers [${sellerIds.join(', ')}].`
                 );
 
                 return { updated: true, orderId, orderStatus: 'Paid', paymentStatus: 'SUCCESS' };
