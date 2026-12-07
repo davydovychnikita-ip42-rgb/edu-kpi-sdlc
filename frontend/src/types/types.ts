@@ -8,7 +8,7 @@ export type ProductType = {
   price: number,
   stock_quantity: number,
   status: string, // create ProductStatus type
-  created_at: Date,
+  created_at: string,
   category_name: string,
   category_slug: string,
   seller_name: string,
@@ -29,7 +29,7 @@ export type UserType = {
   is_storefront_active: boolean,
   can_sell: boolean,
   can_buy: boolean,
-  created_at: Date,
+  created_at: string,
   is_banned: boolean,
 }
 export type CredentialsRegister = {
@@ -51,3 +51,5 @@ export type PaginationType = {
   hasNextPage: boolean,
   hasPrevPage: boolean,
 }
+
+export type RequestStatus = 'idle' | 'loading' | 'suceeded' | 'failed';

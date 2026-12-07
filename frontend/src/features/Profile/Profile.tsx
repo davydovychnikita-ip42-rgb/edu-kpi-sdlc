@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { logout } from '../Auth/authSlice';
 import styles from './Profile.module.css';
+import { enableStorefront } from './profileSlice';
 
 function Profile () {
   const dispatch = useAppDispatch();
@@ -12,6 +13,12 @@ function Profile () {
 
   const handleLogout = () => {
     dispatch(logout());
+  }
+
+  const handleActivateStorefront = () => {
+    dispatch(enableStorefront());
+    
+    navigate('./storefront');
   }
 
   return (
@@ -26,7 +33,7 @@ function Profile () {
         </div>
         <div className={styles.fieldInfo}>
           <h3>Повне ім'я</h3>
-          <p>{user?.fullName ?? 'Невідомо'}</p>
+          <p>{user?.full_name ?? 'Невідомо'}</p>
         </div>
         <div className={styles.fieldInfo}>
           <h3>Номер телефону</h3>
@@ -34,13 +41,13 @@ function Profile () {
         </div>
       </div>
       <div className='container'>
-        <button onClick={() => {navigate('./storefront')}}>
+        <button onClick={handleActivateStorefront}>
           Переглянути власну вітрину
         </button>
       </div>
       <div className='container'>
         <button onClick={handleLogout}>
-          Вийти
+          Вийти з облікового запису
         </button>
       </div>
     </main>

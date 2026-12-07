@@ -41,7 +41,7 @@ function Cart () {
                         initialQuantity={cart[index].quantity}
                         handleChangeQuantity={(newQuantity: number) => {dispatch(setProductQuantity({ productId: index, newQuantity }))}}
                         handleRemoveFromCart={() => {dispatch(removeProduct({ productId: index }))}}
-                        maxQuantity={cart[index].product.stockQuantity}
+                        maxQuantity={cart[index].product.stock_quantity}
                       />
                     }
                     key={index}

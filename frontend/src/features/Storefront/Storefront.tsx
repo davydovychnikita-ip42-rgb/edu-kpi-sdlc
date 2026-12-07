@@ -19,7 +19,7 @@ function Storefront() {
   }
 
   const handleDelete = (productId: string) => {
-    dispatch(deleteProduct({ productId }));
+    dispatch(deleteProduct(productId));
   }
 
   return (

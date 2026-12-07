@@ -21,7 +21,7 @@ function Product ({ product, additional = null }: ProductProps) {
       <div className={styles.info}>
         <div className={styles.numbersWrapper}>
           <div className={styles.price}>{product.price}грн</div>
-          <div className={styles.quantity}>Кількість: {product.stockQuantity}</div>
+          <div className={styles.quantity}>Кількість: {product.stock_quantity}</div>
         </div>
         <div className={styles.status}>{product.status}</div>
       </div>

@@ -5,16 +5,18 @@ import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { addProduct } from '../Cart/cartSlice';
 import ProductAction from './ProductAction/ProductAction';
 import { useEffect } from 'react';
-import { getProducts } from './catalogSlice';
+import { getCategories, getProducts } from './catalogSlice';
 
 function Catalog () {
   const products = useAppSelector((state) => state.catalog.products);
   const cart = useAppSelector((state) => state.cart.cartItems);
+  const userId = useAppSelector((state) => state.auth.user ? state.auth.user.id : null);
   
   const dispatch = useAppDispatch();
 
   useEffect(() => {
     dispatch(getProducts());
+    dispatch(getCategories());
   }, []);
 
   return (
@@ -39,6 +41,7 @@ function Catalog () {
                 additional={
                   <ProductAction
                     handleAddToCart={() => {dispatch(addProduct({ product: product, quantity: 1 }))}}
+                    doesBelongToUser={userId === product.owner_id}
                     isInCart={cart[product.id] !== undefined}
                     isEnoughAtStock={product.stock_quantity > 0}
                   />
