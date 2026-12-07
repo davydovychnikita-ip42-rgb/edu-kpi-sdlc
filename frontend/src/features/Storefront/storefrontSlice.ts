@@ -10,8 +10,8 @@ interface storefrontSliceState {
   error: string | null,
 }
 
-export const getOwnProducts = createAsyncThunk('storefront/getOwnProducts', () => {
-  return http<{ data: ProductType[], pagination: PaginationType }>('/products/my');
+export const getOwnProducts = createAsyncThunk('storefront/getOwnProducts', (page: number | undefined = 1) => {
+  return http<{ data: ProductType[], pagination: PaginationType }>(`/products/my?page=${page}`);
 })
 export const createProduct = createAsyncThunk('storefront/createProduct', (product: CreateProductType) => {
   return http<ProductType>('/products', {
