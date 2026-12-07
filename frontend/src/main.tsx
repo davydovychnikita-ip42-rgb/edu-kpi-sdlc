@@ -16,6 +16,7 @@ import Checkout from './features/Checkout/Checkout.tsx';
 import SuccessPage from './features/Checkout/SuccessPage.tsx';
 import { TOKEN_LOCAL_STORAGE_NAME } from './app/api/http.ts';
 import { getMe } from './features/Auth/authSlice.ts';
+import ProductInfo from './features/Catalog/ProductInfo/ProductInfo.tsx';
 
 if(localStorage.getItem(TOKEN_LOCAL_STORAGE_NAME)) {
   store.dispatch(getMe());
@@ -28,6 +29,7 @@ createRoot(document.getElementById('root')!).render(
         <Routes>
           <Route element={<App />}>
             <Route index element={<Catalog />} />
+            <Route path='products/:id' element={<ProductInfo />} />
             <Route path='cart' element={<Cart />} />
             <Route path='profile'>
               <Route index element={<Profile />} />

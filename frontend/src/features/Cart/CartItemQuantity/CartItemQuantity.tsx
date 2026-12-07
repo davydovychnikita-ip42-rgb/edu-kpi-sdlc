@@ -1,48 +1,40 @@
-import { useEffect, useState } from 'react';
 import styles from './CartItemQuantity.module.css';
+import type { CartItem } from '../../../types/cartTypes';
 
 interface CartItemQuantityProps {
-  initialQuantity: number,
+  cartItem: CartItem,
   handleChangeQuantity: (newQuantity: number) => void,
   handleRemoveFromCart: () => void,
-  maxQuantity: number,
 }
 
-function CartItemQuantity({ initialQuantity, handleChangeQuantity, handleRemoveFromCart, maxQuantity }: CartItemQuantityProps) {
-  const [quantity, setQuantity] = useState(initialQuantity);
-  const [isIncreaseAllowed, setIsIncreaseAllowed] = useState(!(maxQuantity && initialQuantity >= maxQuantity));
-  const [isDecreaseAllowed, setIsDecreaseAllowed] = useState(initialQuantity > 1);
+function CartItemQuantity({ cartItem, handleChangeQuantity, handleRemoveFromCart }: CartItemQuantityProps) {
+  const isIncreaseAllowed = !(cartItem.quantity >= cartItem.stockQuantity);
+  const isDecreaseAllowed = cartItem.quantity > 1;
 
   const handleDecrement = () => {
     if (!isDecreaseAllowed) {
       return;
     }
-    setQuantity((previous) => previous - 1)
+    handleChangeQuantity(cartItem.quantity - 1);
   };
   const handleIncrement = () => {
     if (!isIncreaseAllowed) {
       return;
     }
-    setQuantity((previous) => previous + 1)
+    handleChangeQuantity(cartItem.quantity + 1);
   };
   const handleSet = (event: React.ChangeEvent<HTMLInputElement, HTMLInputElement>) => {
     const newQuantity = Number(event.target.value);
     if (newQuantity < 1) {
-      setQuantity(1);
+      handleChangeQuantity(1);
       return;
     }
-    if (maxQuantity && newQuantity > maxQuantity) {
-      setQuantity(maxQuantity);
+    if (newQuantity > cartItem.stockQuantity) {
+      handleChangeQuantity(cartItem.stockQuantity);
       return;
     }
-    setQuantity(newQuantity);
+    handleChangeQuantity(newQuantity);
   }
-
-  useEffect(() => {
-    handleChangeQuantity(quantity);
-    setIsDecreaseAllowed(quantity > 1);
-    setIsIncreaseAllowed(!(maxQuantity && quantity >= maxQuantity));
-  }, [quantity])
 
   return (
     <div className={styles.wrapper}>
@@ -50,10 +42,10 @@ function CartItemQuantity({ initialQuantity, handleChangeQuantity, handleRemoveF
         <button onClick={handleDecrement} disabled={!isDecreaseAllowed}>-</button>
         <input
           type='number'
-          value={quantity}
+          value={cartItem.quantity}
           onChange={handleSet}
           min={1}
-          max={maxQuantity}
+          max={cartItem.stockQuantity}
           required
           onFocus={(event) => {event.target.select()}}
         ></input>

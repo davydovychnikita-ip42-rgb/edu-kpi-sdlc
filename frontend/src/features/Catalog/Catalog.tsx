@@ -2,14 +2,14 @@ import Product from '../../components/Product/Product';
 import styles from './Catalog.module.css';
 import searchIcon from '../../assets/search-icon.png';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
-import { addProduct } from '../Cart/cartSlice';
+import { addProductToCart, getCart } from '../Cart/cartSlice';
 import ProductAction from './ProductAction/ProductAction';
 import { useEffect } from 'react';
 import { getCategories, getProducts } from './catalogSlice';
 
 function Catalog () {
   const products = useAppSelector((state) => state.catalog.products);
-  const cart = useAppSelector((state) => state.cart.cartItems);
+  const cartItems = useAppSelector((state) => state.cart.items);
   const userId = useAppSelector((state) => state.auth.user ? state.auth.user.id : null);
   
   const dispatch = useAppDispatch();
@@ -17,6 +17,7 @@ function Catalog () {
   useEffect(() => {
     dispatch(getProducts());
     dispatch(getCategories());
+    dispatch(getCart());
   }, []);
 
   return (
@@ -40,9 +41,9 @@ function Catalog () {
                 product={product}
                 additional={
                   <ProductAction
-                    handleAddToCart={() => {dispatch(addProduct({ product: product, quantity: 1 }))}}
+                    handleAddToCart={() => {dispatch(addProductToCart({ productId: product.id, quantity: 1 }))}}
                     doesBelongToUser={userId === product.owner_id}
-                    isInCart={cart[product.id] !== undefined}
+                    isInCart={cartItems.find((item) => item.productId === product.id) !== undefined}
                     isEnoughAtStock={product.stock_quantity > 0}
                   />
                 }

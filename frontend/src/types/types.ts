@@ -15,11 +15,6 @@ export type ProductType = {
   shop_name: string,
 }
 
-export type CartItem = {
-  product: ProductType,
-  quantity: number,
-}
-
 export type UserType = {
   id: string,
   email: string,

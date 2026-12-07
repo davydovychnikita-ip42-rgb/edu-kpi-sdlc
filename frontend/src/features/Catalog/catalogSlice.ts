@@ -1,12 +1,13 @@
 import { createAsyncThunk, createSlice, isAnyOf } from "@reduxjs/toolkit";
 import type { PaginationType, ProductType } from "../../types/types";
 import { http } from "../../app/api/http";
-import type { CategoryType } from "../../types/productTypes";
+import type { ProductInfoType, CategoryType } from "../../types/productTypes";
 
 interface CatalogState {
   products: ProductType[],
   pagination: PaginationType,
   categories: CategoryType[],
+  productInfo: ProductInfoType | null,
   status: 'idle' | 'loading' | 'succeeded' | 'failed',
   error: string | null,
 }
@@ -23,6 +24,12 @@ export const getCategories = createAsyncThunk(
     return http<CategoryType[]>('/products/categories');
   },
 );
+export const getProductInfo = createAsyncThunk(
+  'catalog/product/:id',
+  (productId: string) => {
+    return http<ProductInfoType>(`/products/${productId}`)
+  },
+);
 
 const initialState: CatalogState = {
   products: [],
@@ -35,6 +42,7 @@ const initialState: CatalogState = {
     hasPrevPage: false,
   },
   categories: [],
+  productInfo: null,
   status: 'idle',
   error: null,
 }
@@ -49,16 +57,25 @@ const catalogSlice = createSlice({
     builder
       .addCase(getProducts.fulfilled, (state, action) => {
         state.products = action.payload.data;
-        state.status = 'succeeded';
       })
       .addCase(getCategories.fulfilled, (state, action) => {
         state.categories = action.payload;
-        state.status = 'succeeded';
+      })
+      .addCase(getProductInfo.fulfilled, (state, action) => {
+        state.productInfo = action.payload;
       })
 
       .addMatcher(
         isAnyOf(
-          getProducts.pending, getCategories.pending,
+          getProducts.fulfilled, getCategories.fulfilled, getProductInfo.fulfilled,
+        ),
+        (state) => {
+          state.status = 'succeeded';
+        }
+      )
+      .addMatcher(
+        isAnyOf(
+          getProducts.pending, getCategories.pending, getProductInfo.pending,
         ),
         (state) => {
           state.status = 'loading';
@@ -68,7 +85,7 @@ const catalogSlice = createSlice({
 
       .addMatcher(
         isAnyOf(
-          getProducts.rejected, getCategories.rejected,
+          getProducts.rejected, getCategories.rejected, getProductInfo.rejected,
         ),
         (state, action) => {
           state.status = 'failed';

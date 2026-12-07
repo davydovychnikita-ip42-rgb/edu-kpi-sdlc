@@ -1,0 +1,15 @@
+export type CartItem = {
+  id: string,
+  productId: string,
+  title: string,
+  price: number,
+  quantity: number,
+  subtotal: number,
+  stockQuantity: number,
+  status: string,
+  isAvailable: boolean,
+  categoryName: string,
+  sellerId: string,
+  sellerName: string,
+  shopName: string,
+}
