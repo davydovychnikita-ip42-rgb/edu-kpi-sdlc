@@ -14,8 +14,8 @@ interface CatalogState {
 
 export const getProducts = createAsyncThunk(
   'catalog/products',
-  () => {
-    return http<{data: ProductType[], pagination: PaginationType}>(`/products`);
+  (page: number | undefined = 1) => {
+    return http<{data: ProductType[], pagination: PaginationType}>(`/products?page=${page}`);
   },
 );
 export const getCategories = createAsyncThunk(
@@ -36,8 +36,8 @@ const initialState: CatalogState = {
   pagination: {
     totalItems: 0,
     totalPages: 0,
-    currentPage: 0,
-    limit: 0,
+    currentPage: 1,
+    limit: 12,
     hasNextPage: false,
     hasPrevPage: false,
   },
@@ -57,6 +57,7 @@ const catalogSlice = createSlice({
     builder
       .addCase(getProducts.fulfilled, (state, action) => {
         state.products = action.payload.data;
+        state.pagination = action.payload.pagination;
       })
       .addCase(getCategories.fulfilled, (state, action) => {
         state.categories = action.payload;

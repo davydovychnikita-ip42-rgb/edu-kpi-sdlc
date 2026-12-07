@@ -19,7 +19,7 @@
 }
 
 .catalog {
-  padding: 0 var(--container-padding);
+  padding: 0 var(--container-padding) var(--height-page-picker);
 
   display: flex;
   flex-flow: row wrap;
@@ -76,4 +76,11 @@
 .errorMessage {
   margin-top: var(--container-margin);
   color: var(--color-primary);
+}
+
+.pagesWrapper {
+  position: absolute;
+  bottom: var(--container-padding);
+  left: 50%;
+  transform: translate(-50%, 0);
 }

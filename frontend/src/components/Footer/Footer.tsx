@@ -4,7 +4,7 @@ function Footer() {
   return (
     <footer className={styles.footer}>
       <div className={styles.wrapper}>
-        footer
+        Свій до свого
       </div>
     </footer>
   );

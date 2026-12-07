@@ -11,6 +11,7 @@
   --container-padding: 1rem;
   --container-shadow: 0.3rem 0.3rem 0.6rem rgb(0 0 0 / 0.3);
   --header-height: 6rem;
+  --height-page-picker: 6rem;
   --border: 1px solid black;
   --border-radius: 1rem;
   --transition-time: 0.1s;
