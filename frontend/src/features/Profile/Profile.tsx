@@ -13,12 +13,16 @@ function Profile () {
 
   const handleLogout = () => {
     dispatch(logout());
-  }
+  };
 
   const handleActivateStorefront = () => {
     dispatch(enableStorefront());
     
-    navigate('./storefront');
+    navigate('storefront');
+  };
+
+  const handleShowOrdersHistory = () => {
+    navigate('orders-history');
   }
 
   return (
@@ -43,6 +47,9 @@ function Profile () {
       <div className='container'>
         <button onClick={handleActivateStorefront}>
           Переглянути власну вітрину
+        </button>
+        <button onClick={handleShowOrdersHistory}>
+          Переглянути історію замовлень
         </button>
       </div>
       <div className='container'>

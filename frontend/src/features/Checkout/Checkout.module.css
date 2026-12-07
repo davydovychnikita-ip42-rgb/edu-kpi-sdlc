@@ -14,3 +14,7 @@
   background-color: var(--background-color-total);
   padding: var(--container-padding);
 }
+
+.warning::placeholder {
+  color: red;
+}

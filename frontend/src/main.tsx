@@ -17,6 +17,8 @@ import SuccessPage from './features/Checkout/SuccessPage.tsx';
 import { TOKEN_LOCAL_STORAGE_NAME } from './app/api/http.ts';
 import { getMe } from './features/Auth/authSlice.ts';
 import ProductInfo from './features/Catalog/ProductInfo/ProductInfo.tsx';
+import PaymentPage from './features/Checkout/PaymentPage.tsx';
+import OrdersHistory from './features/OrdersHistory/OrdersHistory.tsx';
 
 if(localStorage.getItem(TOKEN_LOCAL_STORAGE_NAME)) {
   store.dispatch(getMe());
@@ -34,9 +36,13 @@ createRoot(document.getElementById('root')!).render(
             <Route path='profile'>
               <Route index element={<Profile />} />
               <Route path='storefront' element={<Storefront />} />
+              <Route path='orders-history' element={<OrdersHistory />} />
             </Route>
             <Route path='checkout'>
-              <Route index element={<Checkout />}/>
+              <Route index element={<Checkout />} />
+            </Route>
+            <Route path='order/:id'>
+              <Route index element={<PaymentPage />} />
               <Route path='success' element={<SuccessPage />} />
             </Route>
           </Route>

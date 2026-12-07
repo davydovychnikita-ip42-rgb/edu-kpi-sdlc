@@ -3,7 +3,7 @@ import type { CredentialsLogin, CredentialsRegister, UserType } from "../../type
 import { http, TOKEN_LOCAL_STORAGE_NAME } from "../../app/api/http";
 
 interface AuthState {
-  isLoggedIn: boolean,
+  isLoggedIn: boolean | null,
   token: string | null,
   user: UserType | null,
   status: 'idle' | 'loading' | 'suceeded' | 'failed',
@@ -33,7 +33,7 @@ export const getMe = createAsyncThunk('auth/me', () => {
 });
 
 const initialState: AuthState = {
-  isLoggedIn: false,
+  isLoggedIn: null,
   token: null,
   user: null,
   status: 'idle',
@@ -72,7 +72,7 @@ const authSlice = createSlice({
 
       .addMatcher(
         isAnyOf(
-          register.pending, login.pending
+          register.pending, login.pending, getMe.pending,
         ),
         (state) => {
           state.status = 'loading';
@@ -81,7 +81,7 @@ const authSlice = createSlice({
       )
       .addMatcher(
         isAnyOf(
-          register.rejected, login.rejected,
+          register.rejected, login.rejected, getMe.rejected,
         ),
         (state, action) => {
           state.token = null;
