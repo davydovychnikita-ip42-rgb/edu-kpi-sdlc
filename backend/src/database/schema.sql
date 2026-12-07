@@ -136,6 +136,25 @@ CREATE INDEX IF NOT EXISTS idx_products_title_trgm
 CREATE INDEX IF NOT EXISTS idx_categories_name_trgm
     ON categories USING gin (name gin_trgm_ops);
 
+-- KPIEDU-31: Часткові та складені індекси для швидкої фільтрації й сортування каталогу
+CREATE INDEX IF NOT EXISTS idx_products_active_created_at
+    ON products (created_at DESC, id DESC)
+    WHERE status = 'ACTIVE';
+
+CREATE INDEX IF NOT EXISTS idx_products_active_price
+    ON products (price ASC, id DESC)
+    WHERE status = 'ACTIVE';
+
+CREATE INDEX IF NOT EXISTS idx_products_active_category_price
+    ON products (category_id, price, created_at DESC)
+    WHERE status = 'ACTIVE';
+
+CREATE INDEX IF NOT EXISTS idx_products_material_trgm
+    ON products USING gin (material gin_trgm_ops);
+
+CREATE INDEX IF NOT EXISTS idx_products_owner_status_created
+    ON products (owner_id, status, created_at DESC);
+
 INSERT INTO categories (name, slug) VALUES
     ('Кераміка та посуд', 'ceramics-and-tableware'),
     ('Вироби зі шкіри', 'leather-goods'),

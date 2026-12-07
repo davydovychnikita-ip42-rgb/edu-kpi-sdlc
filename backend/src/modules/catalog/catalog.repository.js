@@ -9,45 +9,51 @@ class CatalogRepository extends BaseRepository {
     return value.replace(/[\\%_]/g, '\\$&');
   }
 
+  async findAllCategories() {
+    const { rows } = await this.db.query('SELECT * FROM categories ORDER BY name ASC');
+    return rows;
+  }
+
   async findAllPaginated({
-                           limit,
-                           offset,
-                           search,
-                           title,
-                           type,
-                           categoryId,
-                           material,
-                           minPrice,
-                           maxPrice,
-                           sortBy = 'created_at',
-                           sortOrder = 'DESC',
-                         }) {
+    limit,
+    offset,
+    search,
+    title,
+    type,
+    categoryId,
+    ownerId,
+    material,
+    minPrice,
+    maxPrice,
+    inStock,
+    sortBy = 'created_at',
+    sortOrder = 'DESC',
+  }) {
     const conditions = ["p.status = 'ACTIVE'"];
     const params = [];
     let paramIndex = 1;
 
-    // Універсальний пошук: збіг за назвою товару АБО видом (назвою/slug категорії)
+    const needsCategoryJoinInCount = Boolean(search || type);
+
     if (search) {
       const pattern = `%${this.escapeLikePattern(search)}%`;
       conditions.push(
-          `(p.title ILIKE $${paramIndex} ESCAPE '\\' OR c.name ILIKE $${paramIndex} ESCAPE '\\' OR c.slug ILIKE $${paramIndex} ESCAPE '\\')`
+        `(p.title ILIKE $${paramIndex} ESCAPE '\\' OR c.name ILIKE $${paramIndex} ESCAPE '\\' OR c.slug ILIKE $${paramIndex} ESCAPE '\\')`
       );
       params.push(pattern);
       paramIndex++;
     }
 
-    // Пошук суто за назвою товару
     if (title) {
       const pattern = `%${this.escapeLikePattern(title)}%`;
       conditions.push(`p.title ILIKE $${paramIndex++} ESCAPE '\\'`);
       params.push(pattern);
     }
 
-    // Пошук суто за видом товару (назва або slug категорії)
     if (type) {
       const pattern = `%${this.escapeLikePattern(type)}%`;
       conditions.push(
-          `(c.name ILIKE $${paramIndex} ESCAPE '\\' OR c.slug ILIKE $${paramIndex} ESCAPE '\\')`
+        `(c.name ILIKE $${paramIndex} ESCAPE '\\' OR c.slug ILIKE $${paramIndex} ESCAPE '\\')`
       );
       params.push(pattern);
       paramIndex++;
@@ -56,6 +62,11 @@ class CatalogRepository extends BaseRepository {
     if (categoryId) {
       conditions.push(`p.category_id = $${paramIndex++}`);
       params.push(categoryId);
+    }
+
+    if (ownerId) {
+      conditions.push(`p.owner_id = $${paramIndex++}`);
+      params.push(ownerId);
     }
 
     if (material) {
@@ -74,25 +85,27 @@ class CatalogRepository extends BaseRepository {
       params.push(maxPrice);
     }
 
+    if (inStock === true) {
+      conditions.push('p.stock_quantity > 0');
+    }
+
     const whereClause = `WHERE ${conditions.join(' AND ')}`;
 
     const allowedSortFields = {
       price: 'p.price',
       created_at: 'p.created_at',
       title: 'p.title',
+      stock_quantity: 'p.stock_quantity',
     };
     const safeSortBy = allowedSortFields[sortBy] || 'p.created_at';
     const safeSortOrder = sortOrder.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
-    // JOIN categories обов'язковий, оскільки у WHERE можуть бути умови по c.name / c.slug
     const countQuery = `
       SELECT COUNT(*) AS total
       FROM products p
-      LEFT JOIN categories c ON p.category_id = c.id
+      ${needsCategoryJoinInCount ? 'LEFT JOIN categories c ON p.category_id = c.id' : ''}
       ${whereClause}
     `;
-    const countResult = await this.db.query(countQuery, params);
-    const totalItems = parseInt(countResult.rows[0].total, 10);
 
     const dataParams = [...params, limit, offset];
     const dataQuery = `
@@ -116,13 +129,84 @@ class CatalogRepository extends BaseRepository {
       LEFT JOIN users u ON p.owner_id = u.id
       LEFT JOIN storefront_profiles sp ON p.owner_id = sp.user_id
       ${whereClause}
-      ORDER BY ${safeSortBy} ${safeSortOrder}
+      ORDER BY ${safeSortBy} ${safeSortOrder}, p.id DESC
       LIMIT $${paramIndex++} OFFSET $${paramIndex++}
     `;
 
-    const { rows } = await this.db.query(dataQuery, dataParams);
+    const [countResult, dataResult] = await Promise.all([
+      this.db.query(countQuery, params),
+      this.db.query(dataQuery, dataParams),
+    ]);
 
-    return { items: rows, totalItems };
+    const totalItems = parseInt(countResult.rows[0].total, 10);
+    return { items: dataResult.rows, totalItems };
+  }
+
+  async findByOwnerPaginated({
+    ownerId,
+    status,
+    limit,
+    offset,
+    sortBy = 'created_at',
+    sortOrder = 'DESC',
+  }) {
+    const conditions = ['p.owner_id = $1'];
+    const params = [ownerId];
+    let paramIndex = 2;
+
+    if (status) {
+      conditions.push(`p.status = $${paramIndex++}`);
+      params.push(status);
+    } else {
+      conditions.push("p.status != 'ARCHIVED'");
+    }
+
+    const whereClause = `WHERE ${conditions.join(' AND ')}`;
+
+    const allowedSortFields = {
+      price: 'p.price',
+      created_at: 'p.created_at',
+      title: 'p.title',
+      stock_quantity: 'p.stock_quantity',
+    };
+    const safeSortBy = allowedSortFields[sortBy] || 'p.created_at';
+    const safeSortOrder = sortOrder.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+
+    const countQuery = `
+      SELECT COUNT(*) AS total
+      FROM products p
+      ${whereClause}
+    `;
+
+    const dataParams = [...params, limit, offset];
+    const dataQuery = `
+      SELECT
+        p.id,
+        p.owner_id,
+        p.category_id,
+        c.name AS category_name,
+        c.slug AS category_slug,
+        p.title,
+        p.description,
+        p.material,
+        p.price,
+        p.stock_quantity,
+        p.status,
+        p.created_at
+      FROM products p
+      LEFT JOIN categories c ON p.category_id = c.id
+      ${whereClause}
+      ORDER BY ${safeSortBy} ${safeSortOrder}, p.id DESC
+      LIMIT $${paramIndex++} OFFSET $${paramIndex++}
+    `;
+
+    const [countResult, dataResult] = await Promise.all([
+      this.db.query(countQuery, params),
+      this.db.query(dataQuery, dataParams),
+    ]);
+
+    const totalItems = parseInt(countResult.rows[0].total, 10);
+    return { items: dataResult.rows, totalItems };
   }
 
   async findByIdWithDetails(id) {
@@ -143,6 +227,7 @@ class CatalogRepository extends BaseRepository {
     const { rows } = await this.db.query(query, [id]);
     return rows[0] || null;
   }
+
   async findUserSellPermissions(userId) {
     const query = `
       SELECT id, is_storefront_active, is_banned, can_sell
