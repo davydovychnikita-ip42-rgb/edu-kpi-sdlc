@@ -2,10 +2,10 @@ import { useState } from 'react';
 import stylesAuth from '../Auth.module.css';
 import { Link, useNavigate } from 'react-router';
 import { useAppDispatch } from '../../../app/hooks';
-import { login } from '../authSlice';
+import { login, register } from '../authSlice';
 
 function Register () {
-  const [name, setName] = useState('');
+  const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -14,11 +14,12 @@ function Register () {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     if (password !== passwordRepeat) {
       return;
     }
-    dispatch(login({ email, password, fullName: name, phone }));
+    await dispatch(register({ email, password, fullName, phone }));
+    await dispatch(login({ email, password }));
     navigate('/');
   }
 
@@ -29,7 +30,7 @@ function Register () {
       <form onSubmit={(event) => {event.preventDefault()}}>
         <div className={stylesAuth.inputWrapper}>
           <label htmlFor='nameInput'>Повне ім'я</label>
-          <input type='name' id='nameInput' value={name} onChange={(e) => {setName(e.target.value)}}></input>
+          <input type='name' id='nameInput' value={fullName} onChange={(e) => {setFullName(e.target.value)}}></input>
         </div>
         <div className={stylesAuth.inputWrapper}>
           <label htmlFor='phoneInput'>Номер телефону</label>

@@ -1,12 +1,18 @@
 export type ProductType = {
   id: string,
-  ownerId: string,
+  owner_id: string,
+  category_id: string,
   title: string,
   description: string,
+  material: string,
   price: number,
-  stockQuantity: number,
+  stock_quantity: number,
   status: string, // create ProductStatus type
-  createdAt: EpochTimeStamp,
+  created_at: Date,
+  category_name: string,
+  category_slug: string,
+  seller_name: string,
+  shop_name: string,
 }
 
 export type CartItem = {
@@ -14,9 +20,34 @@ export type CartItem = {
   quantity: number,
 }
 
-export type User = {
+export type UserType = {
+  id: string,
+  email: string,
+  full_name: string,
+  phone: string,
+  role: string,
+  is_storefront_active: boolean,
+  can_sell: boolean,
+  can_buy: boolean,
+  created_at: Date,
+  is_banned: boolean,
+}
+export type CredentialsRegister = {
   email: string,
   password: string,
-  fullName?: string,
-  phone?: string,
+  fullName: string,
+  phone: string,
+}
+export type CredentialsLogin = {
+  email: string,
+  password: string,
+}
+
+export type PaginationType = {
+  totalItems: number,
+  totalPages: number,
+  currentPage: number,
+  limit: number,
+  hasNextPage: boolean,
+  hasPrevPage: boolean,
 }

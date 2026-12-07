@@ -14,6 +14,12 @@ import Login from './features/Auth/Login/Login.tsx';
 import Storefront from './features/Storefront/Storefront.tsx';
 import Checkout from './features/Checkout/Checkout.tsx';
 import SuccessPage from './features/Checkout/SuccessPage.tsx';
+import { TOKEN_LOCAL_STORAGE_NAME } from './app/api/http.ts';
+import { getMe } from './features/Auth/authSlice.ts';
+
+if(localStorage.getItem(TOKEN_LOCAL_STORAGE_NAME)) {
+  store.dispatch(getMe());
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

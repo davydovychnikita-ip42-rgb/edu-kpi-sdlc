@@ -4,12 +4,18 @@ import searchIcon from '../../assets/search-icon.png';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { addProduct } from '../Cart/cartSlice';
 import ProductAction from './ProductAction/ProductAction';
+import { useEffect } from 'react';
+import { getProducts } from './catalogSlice';
 
 function Catalog () {
   const products = useAppSelector((state) => state.catalog.products);
   const cart = useAppSelector((state) => state.cart.cartItems);
   
   const dispatch = useAppDispatch();
+
+  useEffect(() => {
+    dispatch(getProducts());
+  }, []);
 
   return (
     <main className={styles.main}>
@@ -25,7 +31,7 @@ function Catalog () {
         </div>
       </div>
       <div className={styles.catalog}>
-        {products.map((product) => {
+        {products.length > 0 ? products.map((product) => {
           return (
             <div className={styles.productWrapper}>
               <Product 
@@ -34,14 +40,16 @@ function Catalog () {
                   <ProductAction
                     handleAddToCart={() => {dispatch(addProduct({ product: product, quantity: 1 }))}}
                     isInCart={cart[product.id] !== undefined}
-                    isEnoughAtStock={product.stockQuantity > 0}
+                    isEnoughAtStock={product.stock_quantity > 0}
                   />
                 }
                 key={product.id}
               />
             </div>
           );
-        })}
+        }) : (
+          <h3 className={styles.errorMessage}>Каталог порожній</h3>
+        )}
       </div>
     </main>
   );

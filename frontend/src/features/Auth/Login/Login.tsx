@@ -11,8 +11,8 @@ function Login() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const handleLogin = () => {
-    dispatch(login({ email, password }));
+  const handleLogin = async () => {
+    await dispatch(login({ email, password }));
     navigate('/');
   }
 

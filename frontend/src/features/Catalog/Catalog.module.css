@@ -72,3 +72,8 @@
   width: 33%;
   padding: var(--container-padding);
 }
+
+.errorMessage {
+  margin-top: var(--container-margin);
+  color: var(--color-primary);
+}
