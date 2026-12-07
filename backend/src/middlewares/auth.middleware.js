@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
+const redisSessionStore = require('../shared/session/redisSessionStore');
 const {
   BadRequestError,
   UnauthorizedError,
@@ -43,11 +44,21 @@ async function authenticateJWT(req, res, next) {
       return next(new UnauthorizedError('Недійсний токен авторизації'));
     }
 
+    const isRevoked = await redisSessionStore.isTokenRevoked({
+      jti: payload.jti,
+      userId: payload.id,
+      issuedAtSeconds: payload.iat,
+    });
+
+    if (isRevoked) {
+      return next(new UnauthorizedError('Сесію завершено або токен відкликано'));
+    }
+
     const { rows } = await db.query(
-        `SELECT id, email, full_name, role, is_storefront_active, is_banned, can_sell, can_buy
+      `SELECT id, email, full_name, role, is_storefront_active, is_banned, can_sell, can_buy
        FROM users
        WHERE id = $1`,
-        [payload.id]
+      [payload.id]
     );
 
     const user = rows[0];
@@ -58,6 +69,12 @@ async function authenticateJWT(req, res, next) {
     if (user.is_banned) {
       return next(new ForbiddenError('Ваш обліковий запис заблоковано'));
     }
+
+    req.auth = {
+      jti: payload.jti || null,
+      iat: payload.iat || null,
+      exp: payload.exp || null,
+    };
 
     req.user = {
       id: user.id,

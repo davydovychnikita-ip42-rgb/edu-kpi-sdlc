@@ -1,7 +1,11 @@
 jest.mock('../../../src/config/db', () => ({ query: jest.fn() }));
+jest.mock('../../../src/shared/session/redisSessionStore', () => ({
+  isTokenRevoked: jest.fn().mockResolvedValue(false),
+}));
 
 const jwt = require('jsonwebtoken');
 const db = require('../../../src/config/db');
+const redisSessionStore = require('../../../src/shared/session/redisSessionStore');
 const { authenticateJWT, requireOwnership } = require('../../../src/middlewares/auth.middleware');
 
 const SECRET = 'test_secret';
@@ -11,6 +15,8 @@ const dbUser = { id: 'u1', email: 'a@b.com', full_name: 'Test', role: 'USER', is
 beforeEach(() => {
   process.env.JWT_SECRET = SECRET;
   db.query.mockReset();
+  redisSessionStore.isTokenRevoked.mockReset();
+  redisSessionStore.isTokenRevoked.mockResolvedValue(false);
 });
 
 describe('authenticateJWT', () => {
@@ -32,6 +38,13 @@ describe('authenticateJWT', () => {
     ['чужий підпис', bearer(jwt.sign({ id: 'u1' }, 'other'))],
     ['прострочений токен', bearer(jwt.sign({ id: 'u1', exp: 1 }, SECRET))],
   ])('401: %s', async (_name, req) => {
+    expect(await run(req)).toMatchObject({ statusCode: 401 });
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
+  test('401 для відкликаного токена', async () => {
+    redisSessionStore.isTokenRevoked.mockResolvedValue(true);
+    const req = bearer(jwt.sign({ id: 'u1', jti: 'revoked-jti' }, SECRET));
     expect(await run(req)).toMatchObject({ statusCode: 401 });
     expect(db.query).not.toHaveBeenCalled();
   });
