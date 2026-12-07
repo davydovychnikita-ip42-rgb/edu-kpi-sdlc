@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { useAppDispatch, useAppSelector } from "../../../app/hooks";
 import { getProductInfo } from "../catalogSlice";
 import styles from './ProductInfo.module.css';
@@ -22,9 +22,15 @@ function ProductInfo () {
   const cart = useAppSelector((state) => state.cart.items);
   const userId = useAppSelector((state) => state.auth.user ? state.auth.user.id : null);
 
+  const navigate = useNavigate();
+
+  const handleBack = () => {
+    navigate(-1);
+  }
+
   return (
     <main>
-      <button className={styles.backButton}>Назад до каталогу</button>
+      <button className={styles.backButton} onClick={handleBack}>Назад</button>
       <h2 className={styles.title}>{productInfo?.title}</h2>
       <p className={styles.description}>{productInfo?.description}</p>
       <p className={styles.material}>Матеріал: {productInfo?.material}</p>

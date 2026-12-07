@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ProductType } from '../../types/types';
 import EditProductForm from './EditProductForm';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import Product from '../../components/Product/Product';
 import styles from './Storefront.module.css';
-import { deleteProduct } from './storefrontSlice';
+import { deleteProduct, getOwnProducts } from './storefrontSlice';
 
 function Storefront() {
   const [isProductEdited, setIsProductEdited] = useState(false);
@@ -21,6 +21,10 @@ function Storefront() {
   const handleDelete = (productId: string) => {
     dispatch(deleteProduct(productId));
   }
+
+  useEffect(() => {
+    dispatch(getOwnProducts());
+  }, []);
 
   return (
     <main>

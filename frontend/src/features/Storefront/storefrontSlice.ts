@@ -1,14 +1,18 @@
 import { createAsyncThunk, createSlice, isAnyOf, type PayloadAction } from "@reduxjs/toolkit";
-import type { ProductType, RequestStatus } from "../../types/types";
+import type { PaginationType, ProductType, RequestStatus } from "../../types/types";
 import { http } from "../../app/api/http";
 import type { CreateProductType, EditProductType } from "../../types/productTypes";
 
 interface storefrontSliceState {
   products: ProductType[],
+  pagination: PaginationType,
   status: RequestStatus,
   error: string | null,
 }
 
+export const getOwnProducts = createAsyncThunk('storefront/getOwnProducts', () => {
+  return http<{ data: ProductType[], pagination: PaginationType }>('/products/my');
+})
 export const createProduct = createAsyncThunk('storefront/createProduct', (product: CreateProductType) => {
   return http<ProductType>('/products', {
     method: 'POST',
@@ -29,6 +33,14 @@ export const deleteProduct = createAsyncThunk('storefront/deleteProduct', (id: s
 
 const initialState: storefrontSliceState = {
   products: [],
+  pagination: {
+    currentPage: 0,
+    totalPages: 0,
+    totalItems: 0,
+    limit: 0,
+    hasNextPage: false,
+    hasPrevPage: false,
+  },
   status: 'idle',
   error: null,
 } 
@@ -43,6 +55,10 @@ const storefrontSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(getOwnProducts.fulfilled, (state, action) => {
+        state.products = action.payload.data;
+        state.pagination = action.payload.pagination;
+      })
       .addCase(createProduct.fulfilled, (state, action) => {
         state.products = [...state.products, action.payload];
       })
@@ -59,14 +75,14 @@ const storefrontSlice = createSlice({
 
       .addMatcher(
         isAnyOf(
-          createProduct.fulfilled, editProduct.fulfilled, deleteProduct.fulfilled,
+          getOwnProducts.fulfilled, createProduct.fulfilled, editProduct.fulfilled, deleteProduct.fulfilled,
         ), (state) => {
           state.status = 'suceeded';
         }
       )
       .addMatcher(
         isAnyOf(
-          createProduct.pending, editProduct.pending, deleteProduct.pending,
+          getOwnProducts.pending, createProduct.pending, editProduct.pending, deleteProduct.pending,
         ), (state) => {
           state.status = 'loading';
           state.error = null;
@@ -74,7 +90,7 @@ const storefrontSlice = createSlice({
       )
       .addMatcher(
         isAnyOf(
-          createProduct.rejected, editProduct.rejected, deleteProduct.rejected,
+          getOwnProducts.rejected, createProduct.rejected, editProduct.rejected, deleteProduct.rejected,
         ), (state, action) => {
           state.status = 'failed';
           state.error = action.error.message ?? 'Request failed';
