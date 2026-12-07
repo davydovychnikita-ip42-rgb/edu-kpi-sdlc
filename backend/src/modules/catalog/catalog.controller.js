@@ -3,9 +3,27 @@ class CatalogController {
     this.catalogService = catalogService;
   }
 
+  getCategories = async (req, res, next) => {
+    try {
+      const categories = await this.catalogService.getCategories();
+      res.status(200).json(categories);
+    } catch (err) {
+      next(err);
+    }
+  };
+
   getCatalog = async (req, res, next) => {
     try {
       const result = await this.catalogService.getCatalog(req.query);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  getMyProducts = async (req, res, next) => {
+    try {
+      const result = await this.catalogService.getMyProducts(req.user.id, req.query);
       res.status(200).json(result);
     } catch (err) {
       next(err);
@@ -20,7 +38,7 @@ class CatalogController {
       next(err);
     }
   };
-  
+
   createProduct = async (req, res, next) => {
     try {
       const product = await this.catalogService.createProduct(req.user.id, req.body);

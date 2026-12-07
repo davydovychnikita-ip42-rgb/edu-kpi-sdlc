@@ -1,8 +1,21 @@
+const crypto = require('crypto');
 const { BadRequestError, ForbiddenError, NotFoundError } = require('../../shared/errors/AppError');
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ALLOWED_SORT_BY = ['price', 'created_at', 'title', 'stock_quantity'];
+const ALLOWED_SORT_ORDER = ['ASC', 'DESC'];
+const ALLOWED_STATUSES = ['ACTIVE', 'HIDDEN', 'ARCHIVED', 'OUT_OF_STOCK'];
+
+const CATALOG_VERSION_KEY = 'catalog:version';
+const CATEGORIES_CACHE_KEY = 'catalog:categories';
+const CATALOG_LIST_TTL_SECONDS = Number(process.env.CATALOG_CACHE_TTL_SECONDS) || 60;
+const PRODUCT_DETAIL_TTL_SECONDS = Number(process.env.PRODUCT_CACHE_TTL_SECONDS) || 60;
+const CATEGORIES_TTL_SECONDS = 300;
+
 class CatalogService {
-  constructor(catalogRepository) {
+  constructor(catalogRepository, cache = null) {
     this.catalogRepository = catalogRepository;
+    this.cache = cache;
   }
 
   normalizeSearchParam(value, fieldName) {
@@ -22,7 +35,7 @@ class CatalogService {
     return trimmed;
   }
 
-  async getCatalog(queryParams) {
+  parsePaginationAndSort(queryParams) {
     const page = parseInt(queryParams.page, 10) || 1;
     const limit = parseInt(queryParams.limit, 10) || 12;
 
@@ -34,37 +47,20 @@ class CatalogService {
       throw new BadRequestError('Параметр limit має бути в межах від 1 до 100');
     }
 
-    const minPrice = queryParams.minPrice !== undefined ? Number(queryParams.minPrice) : undefined;
-    const maxPrice = queryParams.maxPrice !== undefined ? Number(queryParams.maxPrice) : undefined;
-
-    if ((minPrice !== undefined && Number.isNaN(minPrice)) || (maxPrice !== undefined && Number.isNaN(maxPrice))) {
-      throw new BadRequestError('minPrice та maxPrice мають бути числами');
+    const sortBy = queryParams.sortBy ? String(queryParams.sortBy).trim() : 'created_at';
+    if (!ALLOWED_SORT_BY.includes(sortBy)) {
+      throw new BadRequestError(`Некоректний sortBy. Допустимі значення: ${ALLOWED_SORT_BY.join(', ')}`);
     }
 
-    if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
-      throw new BadRequestError('minPrice не може бути більшим за maxPrice');
+    const sortOrder = queryParams.sortOrder ? String(queryParams.sortOrder).trim().toUpperCase() : 'DESC';
+    if (!ALLOWED_SORT_ORDER.includes(sortOrder)) {
+      throw new BadRequestError('Некоректний sortOrder. Допустимі значення: ASC, DESC');
     }
 
-    const search = this.normalizeSearchParam(queryParams.q ?? queryParams.search, 'q');
-    const title = this.normalizeSearchParam(queryParams.title, 'title');
-    const type = this.normalizeSearchParam(queryParams.type ?? queryParams.category, 'type');
+    return { page, limit, offset: (page - 1) * limit, sortBy, sortOrder };
+  }
 
-    const offset = (page - 1) * limit;
-
-    const { items, totalItems } = await this.catalogRepository.findAllPaginated({
-      limit,
-      offset,
-      search,
-      title,
-      type,
-      categoryId: queryParams.categoryId,
-      material: queryParams.material,
-      minPrice,
-      maxPrice,
-      sortBy: queryParams.sortBy,
-      sortOrder: queryParams.sortOrder,
-    });
-
+  formatPaginatedResponse(items, totalItems, page, limit) {
     const totalPages = Math.ceil(totalItems / limit) || 1;
 
     return {
@@ -78,6 +74,131 @@ class CatalogService {
         hasPrevPage: page > 1,
       },
     };
+  }
+
+  buildCatalogCacheKey(version, params) {
+    const hash = crypto
+      .createHash('sha1')
+      .update(JSON.stringify(params))
+      .digest('hex');
+    return `catalog:v${version}:list:${hash}`;
+  }
+
+  async invalidateCatalogCache(productId = null) {
+    if (!this.cache) return;
+    await this.cache.bumpVersion(CATALOG_VERSION_KEY);
+    if (productId) {
+      await this.cache.del(`catalog:product:${productId}`);
+    }
+  }
+
+  async getCategories() {
+    if (this.cache) {
+      const cached = await this.cache.getJson(CATEGORIES_CACHE_KEY);
+      if (cached) return cached;
+    }
+
+    const categories = await this.catalogRepository.findAllCategories();
+
+    if (this.cache) {
+      await this.cache.setJson(CATEGORIES_CACHE_KEY, categories, CATEGORIES_TTL_SECONDS);
+    }
+
+    return categories;
+  }
+
+  async getCatalog(queryParams) {
+    const { page, limit, offset, sortBy, sortOrder } = this.parsePaginationAndSort(queryParams);
+
+    const minPrice = queryParams.minPrice !== undefined ? Number(queryParams.minPrice) : undefined;
+    const maxPrice = queryParams.maxPrice !== undefined ? Number(queryParams.maxPrice) : undefined;
+
+    if ((minPrice !== undefined && Number.isNaN(minPrice)) || (maxPrice !== undefined && Number.isNaN(maxPrice))) {
+      throw new BadRequestError('minPrice та maxPrice мають бути числами');
+    }
+
+    if (minPrice !== undefined && minPrice < 0) {
+      throw new BadRequestError('minPrice не може бути від’ємним');
+    }
+
+    if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+      throw new BadRequestError('minPrice не може бути більшим за maxPrice');
+    }
+
+    const categoryId = queryParams.categoryId ? String(queryParams.categoryId).trim() : undefined;
+    if (categoryId && !UUID_REGEX.test(categoryId)) {
+      throw new BadRequestError('Некоректний формат categoryId (очікується UUID)');
+    }
+
+    const ownerId = queryParams.ownerId ? String(queryParams.ownerId).trim() : undefined;
+    if (ownerId && !UUID_REGEX.test(ownerId)) {
+      throw new BadRequestError('Некоректний формат ownerId (очікується UUID)');
+    }
+
+    const inStock =
+      queryParams.inStock === 'true' || queryParams.inStock === '1' || queryParams.inStock === true
+        ? true
+        : undefined;
+
+    const search = this.normalizeSearchParam(queryParams.q ?? queryParams.search, 'q');
+    const title = this.normalizeSearchParam(queryParams.title, 'title');
+    const type = this.normalizeSearchParam(queryParams.type ?? queryParams.category, 'type');
+    const material = this.normalizeSearchParam(queryParams.material, 'material');
+
+    const filterParams = {
+      limit,
+      offset,
+      search,
+      title,
+      type,
+      categoryId,
+      ownerId,
+      material,
+      minPrice,
+      maxPrice,
+      inStock,
+      sortBy,
+      sortOrder,
+    };
+
+    let cacheKey = null;
+    if (this.cache) {
+      const version = await this.cache.getVersion(CATALOG_VERSION_KEY);
+      cacheKey = this.buildCatalogCacheKey(version, filterParams);
+      const cached = await this.cache.getJson(cacheKey);
+      if (cached) {
+        return cached;
+      }
+    }
+
+    const { items, totalItems } = await this.catalogRepository.findAllPaginated(filterParams);
+    const result = this.formatPaginatedResponse(items, totalItems, page, limit);
+
+    if (this.cache && cacheKey) {
+      await this.cache.setJson(cacheKey, result, CATALOG_LIST_TTL_SECONDS);
+    }
+
+    return result;
+  }
+
+  async getMyProducts(ownerId, queryParams) {
+    const { page, limit, offset, sortBy, sortOrder } = this.parsePaginationAndSort(queryParams);
+
+    const status = queryParams.status ? String(queryParams.status).trim().toUpperCase() : undefined;
+    if (status && !ALLOWED_STATUSES.includes(status)) {
+      throw new BadRequestError(`Некоректний статус. Допустимі значення: ${ALLOWED_STATUSES.join(', ')}`);
+    }
+
+    const { items, totalItems } = await this.catalogRepository.findByOwnerPaginated({
+      ownerId,
+      status,
+      limit,
+      offset,
+      sortBy,
+      sortOrder,
+    });
+
+    return this.formatPaginatedResponse(items, totalItems, page, limit);
   }
 
   async searchProducts(queryParams) {
@@ -98,10 +219,22 @@ class CatalogService {
   }
 
   async getProductById(id) {
+    const cacheKey = `catalog:product:${id}`;
+    if (this.cache) {
+      const cached = await this.cache.getJson(cacheKey);
+      if (cached) {
+        return cached;
+      }
+    }
+
     const product = await this.catalogRepository.findByIdWithDetails(id);
 
     if (!product || product.status === 'HIDDEN' || product.status === 'ARCHIVED') {
       throw new NotFoundError('Товар не знайдено');
+    }
+
+    if (this.cache) {
+      await this.cache.setJson(cacheKey, product, PRODUCT_DETAIL_TTL_SECONDS);
     }
 
     return product;
@@ -144,7 +277,7 @@ class CatalogService {
 
     const status = stockQuantity > 0 ? 'ACTIVE' : 'OUT_OF_STOCK';
 
-    return this.catalogRepository.createProduct({
+    const created = await this.catalogRepository.createProduct({
       ownerId,
       categoryId,
       title: title.trim(),
@@ -154,6 +287,9 @@ class CatalogService {
       stockQuantity,
       status,
     });
+
+    await this.invalidateCatalogCache(created?.id);
+    return created;
   }
 
   async updateProduct(productId, user, payload) {
@@ -212,9 +348,8 @@ class CatalogService {
     }
 
     if (payload.status !== undefined) {
-      const allowedStatuses = ['ACTIVE', 'HIDDEN', 'ARCHIVED', 'OUT_OF_STOCK'];
-      if (!allowedStatuses.includes(payload.status)) {
-        throw new BadRequestError(`Некоректний статус. Допустимі значення: ${allowedStatuses.join(', ')}`);
+      if (!ALLOWED_STATUSES.includes(payload.status)) {
+        throw new BadRequestError(`Некоректний статус. Допустимі значення: ${ALLOWED_STATUSES.join(', ')}`);
       }
       updates.status = payload.status;
     }
@@ -231,7 +366,9 @@ class CatalogService {
       }
     }
 
-    return this.catalogRepository.updateProduct(productId, updates);
+    const updated = await this.catalogRepository.updateProduct(productId, updates);
+    await this.invalidateCatalogCache(productId);
+    return updated;
   }
 
   async deleteProduct(productId, user) {
@@ -249,7 +386,9 @@ class CatalogService {
       throw new BadRequestError('Товар уже знято з продажу');
     }
 
-    return this.catalogRepository.archiveProduct(productId);
+    const archived = await this.catalogRepository.archiveProduct(productId);
+    await this.invalidateCatalogCache(productId);
+    return archived;
   }
 }
 

@@ -1,5 +1,6 @@
 const express = require('express');
 const db = require('../../config/db');
+const redisCache = require('../../shared/cache/redisCache');
 const { authenticateJWT, requireStorefront } = require('../../middlewares/auth.middleware');
 const CatalogRepository = require('./catalog.repository');
 const CatalogService = require('./catalog.service');
@@ -8,22 +9,18 @@ const CatalogController = require('./catalog.controller');
 const router = express.Router();
 
 const catalogRepository = new CatalogRepository(db);
-const catalogService = new CatalogService(catalogRepository);
+const catalogService = new CatalogService(catalogRepository, redisCache);
 const catalogController = new CatalogController(catalogService);
 
-// Список категорій (має бути перед /:id)
-router.get('/categories', async (req, res, next) => {
-  try {
-    const { rows } = await db.query('SELECT * FROM categories ORDER BY name ASC');
-    res.status(200).json(rows);
-  } catch (err) {
-    next(err);
-  }
-});
+// Список категорій із кешуванням у Redis (має бути перед /:id)
+router.get('/categories', catalogController.getCategories);
 
 router.get('/search', catalogController.searchProducts);
 
-// KPIEDU-10: Каталог товарів із пагінацією та фільтрацією
+// Власні товари авторизованого користувача для вітрини
+router.get('/my', authenticateJWT, catalogController.getMyProducts);
+
+// KPIEDU-10 / KPIEDU-31 / KPIEDU-32: Каталог товарів із оптимізацією та Redis-кешем
 router.get('/', catalogController.getCatalog);
 
 // KPIEDU-12: Додавання власного товару на продаж (F-8)
