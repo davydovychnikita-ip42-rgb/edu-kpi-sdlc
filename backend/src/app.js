@@ -10,6 +10,7 @@ const cartRoutes = require('./modules/cart/cart.routes');
 const ordersRoutes = require('./modules/orders/orders.routes');
 const { webhooksRouter, paymentsRouter } = require('./modules/payments/payments.routes');
 const chatRoutes = require('./modules/chat/chat.routes');
+const adminRoutes = require('./modules/admin/admin.routes');
 
 const app = express();
 
@@ -43,6 +44,7 @@ app.use('/api/v1/orders', ordersRoutes);
 app.use('/api/v1/webhooks', webhooksRouter);
 app.use('/api/v1/payments', paymentsRouter);
 app.use('/api/v1/chat', chatRoutes);
+app.use('/api/v1/admin', adminRoutes);
 
 app.use(errorHandler);
 

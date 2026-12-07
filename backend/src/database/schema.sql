@@ -74,8 +74,11 @@ CREATE TABLE IF NOT EXISTS products (
     price DECIMAL(10, 2) NOT NULL CHECK (price >= 0),
     stock_quantity INTEGER NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
     status product_status NOT NULL DEFAULT 'ACTIVE',
+    moderation_reason TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE products ADD COLUMN IF NOT EXISTS moderation_reason TEXT;
 
 CREATE TABLE IF NOT EXISTS carts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -127,6 +130,18 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     sent_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+-- KPIEDU-35: Повідомлення адміністрації авторам товарів та користувачам
+CREATE TABLE IF NOT EXISTS admin_notifications (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    admin_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    recipient_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product_id UUID REFERENCES products(id) ON DELETE SET NULL,
+    type VARCHAR(50) NOT NULL DEFAULT 'VIOLATION_WARNING',
+    message TEXT NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS idx_products_catalog_filter ON products(status, category_id, price, material);
 CREATE INDEX IF NOT EXISTS idx_products_owner ON products(owner_id);
 CREATE INDEX IF NOT EXISTS idx_orders_buyer ON orders(buyer_id);
@@ -154,6 +169,12 @@ CREATE INDEX IF NOT EXISTS idx_products_material_trgm
 
 CREATE INDEX IF NOT EXISTS idx_products_owner_status_created
     ON products (owner_id, status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_admin_notifications_recipient
+    ON admin_notifications (recipient_id, is_read, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_admin_notifications_product
+    ON admin_notifications (product_id);
 
 INSERT INTO categories (name, slug) VALUES
     ('Кераміка та посуд', 'ceramics-and-tableware'),
