@@ -1,8 +1,8 @@
 import stylesAuth from '../Auth.module.css';
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router";
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
-import { login } from '../authSlice';
+import { login, setInitialAuth } from '../authSlice';
 
 function Login() {
   const [email, setEmail] = useState('');
@@ -20,6 +20,10 @@ function Login() {
     }
     navigate('/');
   }
+
+  useEffect(() => {
+    dispatch(setInitialAuth());
+  }, []);
 
   return (
     <div className={stylesAuth.form}>

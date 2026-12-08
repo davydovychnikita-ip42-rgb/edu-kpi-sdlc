@@ -45,6 +45,10 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
+    setInitialAuth: (state) => {
+      state.status = 'idle';
+      state.error = null;
+    },
     logout: (state) => {
       state.isLoggedIn = false;
       state.token = null;
@@ -107,5 +111,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { logout } = authSlice.actions;
+export const { setInitialAuth, logout } = authSlice.actions;
 export default authSlice.reducer;

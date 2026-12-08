@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import stylesAuth from '../Auth.module.css';
 import { Link, useNavigate } from 'react-router';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
-import { login, register } from '../authSlice';
+import { login, register, setInitialAuth } from '../authSlice';
 
 function Register () {
   const [fullName, setFullName] = useState('');
@@ -33,6 +33,10 @@ function Register () {
     }
     navigate('/');
   }
+
+  useEffect(() => {
+    dispatch(setInitialAuth());
+  }, []);
 
   return (
     <div className={stylesAuth.form}>
