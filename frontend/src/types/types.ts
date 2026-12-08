@@ -27,6 +27,15 @@ export type UserType = {
   created_at: string,
   is_banned: boolean,
 }
+export type UserGetMeType = {
+  id: string,
+  email: string,
+  fullName: string,
+  role: string,
+  isStorefrontActive: boolean,
+  canSell: boolean,
+  canBuy: boolean,
+}
 export type CredentialsRegister = {
   email: string,
   password: string,

@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice, isAnyOf } from "@reduxjs/toolkit"
-import type { CredentialsLogin, CredentialsRegister, UserType } from "../../types/types";
+import type { CredentialsLogin, CredentialsRegister, UserGetMeType, UserType } from "../../types/types";
 import { http, TOKEN_LOCAL_STORAGE_NAME } from "../../app/api/http";
 
 interface AuthState {
@@ -29,7 +29,7 @@ export const login = createAsyncThunk(
   },
 );
 export const getMe = createAsyncThunk('auth/me', () => {
-  return http<{ status: string, data: { user: UserType } }>('/auth/me');
+  return http<{ status: string, data: { user: UserGetMeType } }>('/auth/me');
 });
 
 const initialState: AuthState = {
@@ -47,29 +47,41 @@ const authSlice = createSlice({
     logout: (state) => {
       state.isLoggedIn = false;
       state.token = null;
+      localStorage.removeItem(TOKEN_LOCAL_STORAGE_NAME);
       state.user = null;
     },
   },
   extraReducers: (builder) => {
     builder
       .addCase(register.fulfilled, (state, action) => {
-        state.status = 'suceeded';
         state.user = action.payload.data.user;
         state.user.is_banned = false;
       })
       .addCase(login.fulfilled, (state, action) => {
-        state.status = 'suceeded';
         state.user = action.payload.data.user;
         state.token = action.payload.data.token;
         localStorage.setItem(TOKEN_LOCAL_STORAGE_NAME, action.payload.data.token);
         state.isLoggedIn = true;
       })
       .addCase(getMe.fulfilled, (state, action) => {
-        state.status = 'suceeded';
-        state.user = action.payload.data.user;
+        state.user = action.payload.data.user as unknown as UserType;
+        state.user.full_name = action.payload.data.user.fullName;
+        state.user.is_storefront_active = action.payload.data.user.isStorefrontActive;
+        state.user.can_sell = action.payload.data.user.canSell;
+        state.user.can_sell = action.payload.data.user.canBuy;
+        state.user.can_buy
+
         state.isLoggedIn = true;
       })
 
+      .addMatcher(
+        isAnyOf(
+          register.fulfilled, login.fulfilled, getMe.fulfilled,
+        ),
+        (state) => {
+          state.status = 'suceeded';
+        },
+      )
       .addMatcher(
         isAnyOf(
           register.pending, login.pending, getMe.pending,
