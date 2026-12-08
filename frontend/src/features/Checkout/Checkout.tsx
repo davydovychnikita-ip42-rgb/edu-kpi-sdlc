@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { checkout, setInitialOrder } from './orderSlice';
 import type { OrderType } from '../../types/orderTypes';
 import { getCart } from '../Cart/cartSlice';
+import AddressPicker from '../Delivery/AddressPicker';
 
 function Checkout () {
   const cartItems = useAppSelector((state) => state.cart.items);
@@ -58,10 +59,7 @@ function Checkout () {
       </div>
       <div className="container">
         <p className='errorMessage'>{errorMessage}</p>
-        <div className='inputWrapper'>
-          <label htmlFor='addressInput'>Адреса доставки</label>
-          <input className={addressClass} type='text' placeholder='Введіть адресу доставки...' id='addressInput' value={address} onChange={(e) => {setAddress(e.target.value)}}></input>
-        </div>
+        <AddressPicker value={address} inputClass={addressClass} onChange={setAddress} />
         <div className='inputWrapper'>
           <label htmlFor='cardNumberInput'>Номер картки (несправжній)</label>
           <input type='text' id='cardNumberInput' value={cardNumber} onChange={(e) => {setCardNumber(e.target.value)}}></input>

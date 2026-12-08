@@ -39,10 +39,8 @@ export const socket = io(SOCKET_URL, {
 socket.on('connect', () => {
   console.log('Socket Connected');
 });
-socket.on('chat:message', (response: { status: string, data: MessageType }) => {
-  console.log('chate message received');
-  console.log(response);
-  store.dispatch(addNewMessage(response.data));
+socket.on('chat:message', (message: MessageType) => {
+  store.dispatch(addNewMessage(message));
 });
 
 createRoot(document.getElementById('root')!).render(
