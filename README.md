@@ -46,17 +46,13 @@ cp .env.example .env      # Windows: copy .env.example .env
 docker compose up --build
 ```
 
-Перевірка: http://localhost:5000/api/v1/health
-
-Схема БД створюється під час старту сервера. Якщо порт 5432 зайнятий, вкажіть у `.env` `POSTGRES_PORT=5433`.
-
 ### Frontend
 
 У другому терміналі:
 
 ```bash
 cd frontend
-npm install               # Windows PowerShell: npm.cmd install
+npm install
 npm run dev
 ```
 
@@ -70,8 +66,6 @@ npm install
 npm test
 npm run test:coverage
 ```
-
-Тест-кейси: [docs/test-cases.md](docs/test-cases.md).
 
 ## Функціональні вимоги
 
@@ -117,8 +111,6 @@ npm run test:coverage
 ```bash
 docker compose exec postgres psql -U postgres -d sviy_do_svogo_db -c "UPDATE users SET role='ADMIN' WHERE email='admin@test.ua'"
 ```
-
-Перевірка F-10…F-12: імпортуйте в Postman [docs/lab5-admin.postman_collection.json](docs/lab5-admin.postman_collection.json) і виконайте запити по порядку. Колекція очікує користувачів `seller@test.ua` (з увімкненою вітриною та хоча б одним товаром) і `buyer@test.ua` з паролем `Password123!`; за потреби змініть дані в тілі запитів.
 
 ## Імітація доставки
 
