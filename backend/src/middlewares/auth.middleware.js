@@ -55,7 +55,7 @@ async function authenticateJWT(req, res, next) {
     }
 
     const { rows } = await db.query(
-      `SELECT id, email, full_name, role, is_storefront_active, is_banned, can_sell, can_buy
+      `SELECT id, email, full_name, phone, role, is_storefront_active, is_banned, can_sell, can_buy
        FROM users
        WHERE id = $1`,
       [payload.id]
@@ -80,6 +80,7 @@ async function authenticateJWT(req, res, next) {
       id: user.id,
       email: user.email,
       fullName: user.full_name,
+      phone: user.phone,
       role: user.role,
       isStorefrontActive: user.is_storefront_active,
       canSell: user.can_sell,

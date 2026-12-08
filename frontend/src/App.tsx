@@ -10,6 +10,9 @@ function App() {
   const isLoggedIn = useAppSelector((state) => state.auth.isLoggedIn);
 
   useEffect(() => {
+    if (isLoggedIn === null) {
+      return;
+    }
     if (isLoggedIn) {
       return;
     }

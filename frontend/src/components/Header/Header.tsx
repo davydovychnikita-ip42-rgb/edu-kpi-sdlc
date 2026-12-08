@@ -19,6 +19,9 @@ function Header() {
         <NavLink to='/profile' className={styles.profileWrapper}>
             <p>Профіль</p>
         </NavLink>
+        <NavLink to='/chats' className={styles.profileWrapper}>
+            <p>Чати</p>
+        </NavLink>
       </div>
     </header>
   );

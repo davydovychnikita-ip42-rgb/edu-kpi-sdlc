@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import stylesAuth from '../Auth.module.css';
 import { Link, useNavigate } from 'react-router';
-import { useAppDispatch } from '../../../app/hooks';
-import { login } from '../authSlice';
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
+import { login, register, setInitialAuth } from '../authSlice';
 
 function Register () {
-  const [name, setName] = useState('');
+  const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -14,22 +14,38 @@ function Register () {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const handleRegister = () => {
+  const errorMessage = useAppSelector((state) => state.auth.error);
+  const [manualErrorMessage, setManualErrorMessages] = useState<string>('');
+
+  const handleRegister = async () => {
     if (password !== passwordRepeat) {
+      setManualErrorMessages('Паролі не збігаються');
       return;
     }
-    dispatch(login({ email, password, fullName: name, phone }));
+    setManualErrorMessages('');
+    const resultRegister = await dispatch(register({ email, password, fullName, phone })) as { error: Object };
+    if (resultRegister.error !== undefined) {
+      return;
+    }
+    const resultLogin = await dispatch(login({ email, password })) as { error: Object };
+    if (resultLogin.error !== undefined) {
+      return;
+    }
     navigate('/');
   }
 
+  useEffect(() => {
+    dispatch(setInitialAuth());
+  }, []);
+
   return (
     <div className={stylesAuth.form}>
-    {/* <div className={stylesAuth.form}> */}
       <h1>Реєстрація</h1>
+      <p className={stylesAuth.errorMessage}>{manualErrorMessage || errorMessage}</p>
       <form onSubmit={(event) => {event.preventDefault()}}>
         <div className={stylesAuth.inputWrapper}>
           <label htmlFor='nameInput'>Повне ім'я</label>
-          <input type='name' id='nameInput' value={name} onChange={(e) => {setName(e.target.value)}}></input>
+          <input type='name' id='nameInput' value={fullName} onChange={(e) => {setFullName(e.target.value)}}></input>
         </div>
         <div className={stylesAuth.inputWrapper}>
           <label htmlFor='phoneInput'>Номер телефону</label>

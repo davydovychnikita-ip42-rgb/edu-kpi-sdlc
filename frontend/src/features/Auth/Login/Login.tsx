@@ -1,8 +1,8 @@
 import stylesAuth from '../Auth.module.css';
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router";
-import { useAppDispatch } from '../../../app/hooks';
-import { login } from '../authSlice';
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
+import { login, setInitialAuth } from '../authSlice';
 
 function Login() {
   const [email, setEmail] = useState('');
@@ -11,16 +11,26 @@ function Login() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const handleLogin = () => {
-    dispatch(login({ email, password }));
+  const errorMessage = useAppSelector((state) => state.auth.error);
+
+  const handleLogin = async () => {
+    const result = await dispatch(login({ email, password })) as { error: Object };
+    if (result.error !== undefined) {
+      return;
+    }
     navigate('/');
   }
+
+  useEffect(() => {
+    dispatch(setInitialAuth());
+  }, []);
 
   return (
     <div className={stylesAuth.form}>
       <h1>
         Вхід
       </h1>
+      <p className={stylesAuth.errorMessage}>{errorMessage}</p>
       <form onSubmit={(event) => {event.preventDefault()}}>
         <div className={stylesAuth.inputWrapper}>
           <label htmlFor='emailInput'>Електронна пошта</label>

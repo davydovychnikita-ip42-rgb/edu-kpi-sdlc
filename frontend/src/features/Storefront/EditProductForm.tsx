@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ProductType } from "../../types/types";
 import styles from './EditProductForm.module.css';
-import { useAppDispatch } from "../../app/hooks";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { createProduct, editProduct } from "./storefrontSlice";
 
 interface EditProductFormProps {
@@ -10,10 +10,14 @@ interface EditProductFormProps {
 }
 
 function EditProductForm({ product, handleClose }: EditProductFormProps) {
+  const availableCategories = useAppSelector((state) => state.catalog.categories);
+  
   const [title, setTitle] = useState(product?.title ?? '');
   const [description, setDescription] = useState(product?.description ?? '');
+  const [material, setMaterial] = useState(product?.material ?? '');
+  const [categoryName, setCategoryName] = useState(availableCategories.find(category => category.id === product?.category_id)?.name ?? '');
   const [price, setPrice] = useState(product?.price.toString() ?? '');
-  const [quantity, setQuantity] = useState(product?.stockQuantity.toString() ?? '');
+  const [quantity, setQuantity] = useState(product?.stock_quantity.toString() ?? '');
 
   const [errorMessages, setErrorMessages] = useState<string[]>([]);
 
@@ -38,6 +42,10 @@ function EditProductForm({ product, handleClose }: EditProductFormProps) {
       setErrorMessages((previous) => [...previous, 'Кількість товару має бути більшою за нуль']);
       isValid = false;
     }
+    if (!categoryName) {
+      setErrorMessages((pervious) => [...pervious, 'Виберіть категорію']);
+      isValid = false;
+    }
     return isValid;
   };
   const dispatch = useAppDispatch();
@@ -46,7 +54,18 @@ function EditProductForm({ product, handleClose }: EditProductFormProps) {
     if (!isProductValid()) {
       return;
     }
-    dispatch(editProduct({ productId: product!.id, title: title, description: description, price: parseFloat(price), quantity: parseInt(quantity) }));
+    dispatch(editProduct({
+      id: product!.id,
+      product: {
+        title,
+        description,
+        material,
+        categoryId: availableCategories.find((category) => category.name === categoryName)!.id,
+        price: parseFloat(price),
+        stockQuantity: parseInt(quantity)
+      }
+    }
+  ));
     handleClose();
   };
 
@@ -54,7 +73,14 @@ function EditProductForm({ product, handleClose }: EditProductFormProps) {
     if (!isProductValid()) {
       return;
     }
-    dispatch(createProduct({ title: title, description: description, price: parseFloat(price), quantity: parseInt(quantity), ownerId: 'ownerid' }));
+    dispatch(createProduct({
+      title,
+      description,
+      material,
+      categoryId: availableCategories.find((category) => category.name === categoryName)!.id,
+      price: parseFloat(price),
+      stockQuantity: parseInt(quantity),
+    }));
     handleClose();
   };
 
@@ -78,6 +104,21 @@ function EditProductForm({ product, handleClose }: EditProductFormProps) {
           <div className='inputWrapper'>
             <label htmlFor='descriptionInput'>Опис</label>
             <textarea id='descriptionInput' value={description} onChange={(e) => {setDescription(e.target.value)}}></textarea>
+          </div>
+          <div className='inputWrapper'>
+            <label htmlFor='materialInput'>Матеріал</label>
+            <textarea id='materialInput' value={material} onChange={(e) => {setMaterial(e.target.value)}}></textarea>
+          </div>
+          <div className='inputWrapper'>
+            <label htmlFor='categoryInput'>Категорія</label>
+            <select id='categoryInput' value={categoryName} onChange={(e) => {setCategoryName(e.target.value)}}>
+              <option></option>
+              {availableCategories.map((category) => {
+                return (
+                  <option>{category.name}</option>
+                )
+              })}
+            </select>
           </div>
           <div className='inputWrapper'>
             <label htmlFor='priceInput'>Ціна (гривні)</label>

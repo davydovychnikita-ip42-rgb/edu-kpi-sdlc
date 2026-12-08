@@ -1,66 +1,50 @@
-import { createSlice } from "@reduxjs/toolkit";
-import type { ProductType } from "../../types/types";
+import { createAsyncThunk, createSlice, isAnyOf } from "@reduxjs/toolkit";
+import type { PaginationType, ProductType } from "../../types/types";
+import { http } from "../../app/api/http";
+import type { ProductInfoType, CategoryType } from "../../types/productTypes";
 
 interface CatalogState {
   products: ProductType[],
+  pagination: PaginationType,
+  categories: CategoryType[],
+  productInfo: ProductInfoType | null,
+  status: 'idle' | 'loading' | 'succeeded' | 'failed',
+  error: string | null,
 }
 
-// imitiation of a DB
-const products: ProductType[] = [
-  {
-    id: '1',
-    ownerId: '1',
-    title: 'Product Example',
-    description: 'Example prodcut lorem ipsum doloers blablabla',
-    price: 200,
-    stockQuantity: 22,
-    status: 'В наявності',
-    createdAt: Date.UTC(2026, 11, 22, 12, 30),
+export const getProducts = createAsyncThunk(
+  'catalog/products',
+  (data: { page?: number, search?: string } = { page: 1 }) => {
+    return http<{data: ProductType[], pagination: PaginationType}>(`/products?page=${data.page}${data.search !== undefined && `&q=${data.search}`}`);
   },
-  {
-    id: '2',
-    ownerId: '1',
-    title: 'Product Example 2',
-    description: '222 Example prodcut lorem ipsum doloers blablabla',
-    price: 4400,
-    stockQuantity: 2,
-    status: 'В наявності',
-    createdAt: Date.UTC(2026, 11, 22, 13, 30),
+);
+export const getCategories = createAsyncThunk(
+  'catalog/products/categories',
+  () => {
+    return http<CategoryType[]>('/products/categories');
   },
-  {
-    id: '3',
-    ownerId: '2',
-    title: 'Product Example 3',
-    description: '333 Example prodcut lorem ipsum doloers blablabla 333 Example prodcut lorem ipsum doloers blablabla333 Example prodcut lorem ipsum doloers blablabla',
-    price: 44400,
-    stockQuantity: 1,
-    status: 'В наявності',
-    createdAt: Date.UTC(2026, 11, 22, 13, 30),
+);
+export const getProductInfo = createAsyncThunk(
+  'catalog/product/:id',
+  (productId: string) => {
+    return http<ProductInfoType>(`/products/${productId}`)
   },
-  {
-    id: '4',
-    ownerId: '1',
-    title: 'Product',
-    description: 'rare Example prodcut lorem ipsum doloers blablabla',
-    price: 1000000,
-    stockQuantity: 0,
-    status: 'Нема в наявності',
-    createdAt: Date.UTC(2026, 11, 22, 14, 30),
-  },
-  {
-    id: '5',
-    ownerId: '3',
-    title: 'Product 5',
-    description: 'lorem ipsum doloers blablabla lorem ipsum doloers blablablalorem ipsum doloers blablablalorem ipsum doloers blablablalorem ipsum doloers blablablalorem ipsum doloers blablablalorem ipsum doloers blablablalorem ipsum doloers blablablalorem ipsum doloers blablabla',
-    price: 103.50,
-    stockQuantity: 333,
-    status: 'B наявності',
-    createdAt: Date.UTC(2026, 11, 22, 11, 30),
-  },
-]
+);
 
 const initialState: CatalogState = {
-  products: products,
+  products: [],
+  pagination: {
+    totalItems: 0,
+    totalPages: 0,
+    currentPage: 1,
+    limit: 12,
+    hasNextPage: false,
+    hasPrevPage: false,
+  },
+  categories: [],
+  productInfo: null,
+  status: 'idle',
+  error: null,
 }
 
 const catalogSlice = createSlice({
@@ -68,6 +52,47 @@ const catalogSlice = createSlice({
   initialState,
   reducers: {
 
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(getProducts.fulfilled, (state, action) => {
+        state.products = action.payload.data;
+        state.pagination = action.payload.pagination;
+      })
+      .addCase(getCategories.fulfilled, (state, action) => {
+        state.categories = action.payload;
+      })
+      .addCase(getProductInfo.fulfilled, (state, action) => {
+        state.productInfo = action.payload;
+      })
+
+      .addMatcher(
+        isAnyOf(
+          getProducts.fulfilled, getCategories.fulfilled, getProductInfo.fulfilled,
+        ),
+        (state) => {
+          state.status = 'succeeded';
+        }
+      )
+      .addMatcher(
+        isAnyOf(
+          getProducts.pending, getCategories.pending, getProductInfo.pending,
+        ),
+        (state) => {
+          state.status = 'loading';
+          state.error = null;
+        },
+      )
+
+      .addMatcher(
+        isAnyOf(
+          getProducts.rejected, getCategories.rejected, getProductInfo.rejected,
+        ),
+        (state, action) => {
+          state.status = 'failed';
+          state.error = action.error.message ?? 'Request failed';
+        },
+      )
   },
 });
 

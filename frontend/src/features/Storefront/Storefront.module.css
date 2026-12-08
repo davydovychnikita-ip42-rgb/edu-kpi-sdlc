@@ -10,3 +10,10 @@
 .wrapper button {
   margin: var(--container-padding) var(--container-padding) 0;
 }
+
+.pagesWrapper {
+  position: absolute;
+  bottom: var(--container-padding);
+  left: 50%;
+  transform: translate(-50%, 0);
+}
