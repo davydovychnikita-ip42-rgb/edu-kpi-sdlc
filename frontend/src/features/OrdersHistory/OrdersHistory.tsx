@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { getOrdersHistory } from "../Checkout/orderSlice";
 import { useEffect } from "react";
+import SendMessage from "../Chat/SendMessage";
 
 function OrdersHistory() {
   const orders = useAppSelector((state) => state.order.ordersHistory);
@@ -24,7 +25,10 @@ function OrdersHistory() {
               <h3>Дата створення: {order.created_at.split('T')[0]}</h3>
               {order.items.map((item) => {
                 return (
-                  <p>{item.title} {item.quantity}шт.</p>
+                  <>
+                    <p style={{display: 'inline', marginRight: '1rem'}}>{item.title} {item.quantity}шт.</p>
+                    <SendMessage receiverId={item.sellerId} />
+                  </>
                 )
               })}
               <p><b>Вартість замовлення: {order.total_amount}</b></p>

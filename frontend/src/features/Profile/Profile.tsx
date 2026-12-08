@@ -3,6 +3,7 @@ import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { logout } from '../Auth/authSlice';
 import styles from './Profile.module.css';
 import { enableStorefront } from './profileSlice';
+import { setInitialChat } from '../Chat/chatSlice';
 
 function Profile () {
   const dispatch = useAppDispatch();
@@ -12,6 +13,7 @@ function Profile () {
   const navigate = useNavigate();
 
   const handleLogout = () => {
+    dispatch(setInitialChat());
     dispatch(logout());
   };
 

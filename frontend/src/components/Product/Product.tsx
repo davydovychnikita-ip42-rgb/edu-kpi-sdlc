@@ -2,21 +2,12 @@ import { useNavigate } from 'react-router';
 import type { ProductType } from '../../types/types';
 import styles from './Product.module.css';
 import type { CartItem } from '../../types/cartTypes';
+import { cropText } from '../../utils/utils';
 
 interface ProductProps {
   product?: ProductType,
   cartItem?: CartItem,
   additional?: React.ReactElement | null,
-}
-
-function cropText(text: string, textLength: number) {
-  if (!text) {
-    return text;
-  }
-  if (text.length <= textLength) {
-    return text;
-  }
-  return text.slice(0, textLength).concat('...');
 }
 
 function Product ({ product, cartItem, additional = null }: ProductProps) {
