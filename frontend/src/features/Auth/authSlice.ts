@@ -73,8 +73,7 @@ const authSlice = createSlice({
         state.user.full_name = action.payload.data.user.fullName;
         state.user.is_storefront_active = action.payload.data.user.isStorefrontActive;
         state.user.can_sell = action.payload.data.user.canSell;
-        state.user.can_sell = action.payload.data.user.canBuy;
-        state.user.can_buy
+        state.user.can_buy = action.payload.data.user.canBuy;
 
         state.isLoggedIn = true;
       })

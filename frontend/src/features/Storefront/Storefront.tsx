@@ -66,7 +66,7 @@ function Storefront() {
           <div className='container'>
             {products.map((product) => {
               return (
-                <div className={styles.productWrapper}>
+                <div key={product.id} className={styles.productWrapper}>
                   <Product
                     product={product}
                     key={product.id}

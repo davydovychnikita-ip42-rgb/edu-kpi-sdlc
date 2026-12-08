@@ -94,8 +94,8 @@ function EditProductForm({ product, handleClose }: EditProductFormProps) {
       </div>
       <div className='container'>
         <div className='form'>
-          {errorMessages.map((message) => {
-            return <p className={styles.errorMessage}>{message}</p>
+          {errorMessages.map((message, index) => {
+            return <p key={index} className={styles.errorMessage}>{message}</p>
           })}
           <div className='inputWrapper'>
             <label htmlFor='titleInput'>Назва</label>
@@ -115,7 +115,7 @@ function EditProductForm({ product, handleClose }: EditProductFormProps) {
               <option></option>
               {availableCategories.map((category) => {
                 return (
-                  <option>{category.name}</option>
+                  <option key={category.id}>{category.name}</option>
                 )
               })}
             </select>

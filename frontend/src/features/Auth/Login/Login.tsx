@@ -14,7 +14,7 @@ function Login() {
   const errorMessage = useAppSelector((state) => state.auth.error);
 
   const handleLogin = async () => {
-    const result = await dispatch(login({ email, password })) as { error: Object };
+    const result = await dispatch(login({ email, password })) as { error: object };
     if (result.error !== undefined) {
       return;
     }
