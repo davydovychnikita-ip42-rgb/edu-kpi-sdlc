@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice, isAnyOf } from "@reduxjs/toolkit"
 import type { CredentialsLogin, CredentialsRegister, UserGetMeType, UserType } from "../../types/types";
 import { http, TOKEN_LOCAL_STORAGE_NAME } from "../../app/api/http";
+import { ParseErrorMessage } from "../../utils/utils";
 
 interface AuthState {
   isLoggedIn: boolean | null,
@@ -98,9 +99,9 @@ const authSlice = createSlice({
         (state, action) => {
           state.token = null;
           localStorage.removeItem(TOKEN_LOCAL_STORAGE_NAME);
-          state.status = 'failed';
-          state.error = action.error.message ?? 'Request failed';
           state.isLoggedIn = false;
+          state.status = 'failed';
+          state.error = action.error.message ? ParseErrorMessage(action.error.message) : 'Помилка';
         },
       )
   },

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import stylesAuth from '../Auth.module.css';
 import { Link, useNavigate } from 'react-router';
-import { useAppDispatch } from '../../../app/hooks';
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { login, register } from '../authSlice';
 
 function Register () {
@@ -14,19 +14,30 @@ function Register () {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
+  const errorMessage = useAppSelector((state) => state.auth.error);
+  const [manualErrorMessage, setManualErrorMessages] = useState<string>('');
+
   const handleRegister = async () => {
     if (password !== passwordRepeat) {
+      setManualErrorMessages('Паролі не збігаються');
       return;
     }
-    await dispatch(register({ email, password, fullName, phone }));
-    await dispatch(login({ email, password }));
+    setManualErrorMessages('');
+    const resultRegister = await dispatch(register({ email, password, fullName, phone })) as { error: Object };
+    if (resultRegister.error !== undefined) {
+      return;
+    }
+    const resultLogin = await dispatch(login({ email, password })) as { error: Object };
+    if (resultLogin.error !== undefined) {
+      return;
+    }
     navigate('/');
   }
 
   return (
     <div className={stylesAuth.form}>
-    {/* <div className={stylesAuth.form}> */}
       <h1>Реєстрація</h1>
+      <p className={stylesAuth.errorMessage}>{manualErrorMessage || errorMessage}</p>
       <form onSubmit={(event) => {event.preventDefault()}}>
         <div className={stylesAuth.inputWrapper}>
           <label htmlFor='nameInput'>Повне ім'я</label>

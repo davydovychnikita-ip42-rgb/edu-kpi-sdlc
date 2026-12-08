@@ -43,3 +43,10 @@
 .otherWrapper {
   margin-bottom: var(--container-padding);
 }
+
+.errorMessage {
+  min-height: 1.5em;
+  color: red;
+  text-align: center;
+  margin: 0.2rem 0;
+}
