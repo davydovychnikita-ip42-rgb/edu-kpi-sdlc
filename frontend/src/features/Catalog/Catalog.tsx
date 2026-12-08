@@ -40,14 +40,12 @@ function Catalog () {
 
   const handleDecrementPage = () => {
     dispatch(getProducts({ page: pagination.currentPage - 1 }));
+    setInputPage(pagination.currentPage - 1);
   };
   const handleIncrementPage = () => {
     dispatch(getProducts({ page: pagination.currentPage + 1 }));
+    setInputPage(pagination.currentPage + 1);
   };
-
-  useEffect(() => {
-    setInputPage(pagination.currentPage);
-  }, [pagination]);
 
   useEffect(() => {
     dispatch(getProducts({ page: pagination.currentPage }));
@@ -72,7 +70,13 @@ function Catalog () {
         <h2 className={styles.title}>Каталог</h2>
         <div
           className={styles.searchWrapper}
-          onClick={(event) => {!event.isPropagationStopped() && document.getElementById('search')?.focus()}}
+          onClick={
+            (event) => {
+              if (!event.isPropagationStopped()) {
+                document.getElementById('search')?.focus()
+              }
+            }
+          }
         >
           <label className={styles.searchButton} onClick={(event) => {event.stopPropagation(); handleSearch()}}>
             <img className={styles.searchIcon} src={searchIcon} alt='' />
@@ -94,7 +98,7 @@ function Catalog () {
         {products.length > 0 ? (
           products.map((product) => {
             return (
-              <div className={styles.productWrapper}>
+              <div key={product.id} className={styles.productWrapper}>
                 <Product 
                   product={product}
                   additional={

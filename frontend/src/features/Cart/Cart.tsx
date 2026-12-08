@@ -42,7 +42,7 @@ function Cart () {
       <div className={styles.cart}>
         {cart.map((item) => {
           return (
-            <div className={styles.itemWrapper}>
+            <div key={item.id} className={styles.itemWrapper}>
               <Product 
                 cartItem={item}
                 additional={

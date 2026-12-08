@@ -43,7 +43,11 @@ const chatSlice = createSlice({
       state.displayedMessages = [...state.displayedMessages, action.payload];
     },
     setInitialChat: (state) => {
-      state = initialState;
+      state.currentDialog = initialState.currentDialog;
+      state.dialogs = initialState.dialogs;
+      state.displayedMessages = initialState.displayedMessages;
+      state.error = initialState.error;
+      state.status = initialState.status;
     }
   },
   extraReducers: (builder) => {

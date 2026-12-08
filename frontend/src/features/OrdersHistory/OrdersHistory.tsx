@@ -20,7 +20,7 @@ function OrdersHistory() {
       </div>
       {orders.map((order) => {
         return (
-          <div className='container'>
+          <div key={order.id} className='container'>
             <div>
               <h3>Дата створення: {order.created_at.split('T')[0]}</h3>
               {order.items.map((item) => {

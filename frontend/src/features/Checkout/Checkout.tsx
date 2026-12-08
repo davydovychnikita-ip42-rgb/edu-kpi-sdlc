@@ -26,7 +26,7 @@ function Checkout () {
     }
     setAddressClass('');
     const result = await dispatch(checkout(address));
-    if ((result as { error: Object }).error !== undefined) {
+    if ((result as { error: object }).error !== undefined) {
       return;
     }
     const createdOrder = result.payload as OrderType;

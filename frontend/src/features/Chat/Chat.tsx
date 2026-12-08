@@ -37,7 +37,7 @@ function Chat() {
       <div className={styles.chatContainer}>
         {messages.map((message) => {
           return message !== undefined && (
-            <div className={`${styles.message} ${userId !== undefined && message !== undefined && message.senderId === userId ? styles.own : ''}`}>
+            <div key={message.id} className={`${styles.message} ${userId !== undefined && message !== undefined && message.senderId === userId ? styles.own : ''}`}>
               <h4>{message.senderName}{userId !== undefined && message.senderId === userId ? ' (Ви)' : ''}</h4>
               <p>{message.messageText}</p>
             </div>

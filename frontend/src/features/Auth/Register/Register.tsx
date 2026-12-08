@@ -23,11 +23,11 @@ function Register () {
       return;
     }
     setManualErrorMessages('');
-    const resultRegister = await dispatch(register({ email, password, fullName, phone })) as { error: Object };
+    const resultRegister = await dispatch(register({ email, password, fullName, phone })) as { error: object };
     if (resultRegister.error !== undefined) {
       return;
     }
-    const resultLogin = await dispatch(login({ email, password })) as { error: Object };
+    const resultLogin = await dispatch(login({ email, password })) as { error: object };
     if (resultLogin.error !== undefined) {
       return;
     }
