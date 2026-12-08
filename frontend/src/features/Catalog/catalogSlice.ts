@@ -14,8 +14,8 @@ interface CatalogState {
 
 export const getProducts = createAsyncThunk(
   'catalog/products',
-  (page: number | undefined = 1) => {
-    return http<{data: ProductType[], pagination: PaginationType}>(`/products?page=${page}`);
+  (data: { page?: number, search?: string } = { page: 1 }) => {
+    return http<{data: ProductType[], pagination: PaginationType}>(`/products?page=${data.page}${data.search !== undefined && `&q=${data.search}`}`);
   },
 );
 export const getCategories = createAsyncThunk(

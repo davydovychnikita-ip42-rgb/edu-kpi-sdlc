@@ -15,6 +15,8 @@ function Catalog () {
   const pagination = useAppSelector((state) => state.catalog.pagination);
   const [inputPage, setInputPage] = useState(pagination.currentPage);
 
+  const [inputSearch, setInputSearch] = useState('');
+
   const dispatch = useAppDispatch();
 
   const handleSetPage = (event: React.ChangeEvent<HTMLInputElement, HTMLInputElement>) => {
@@ -31,16 +33,16 @@ function Catalog () {
   };
   const handleEnterKey = (event: React.KeyboardEvent) => {
     if (event.key === 'Enter') {
-      dispatch(getProducts(inputPage));
+      dispatch(getProducts({ page: inputPage }));
       document.getElementById('pageInput')?.blur();
     }
   };
 
   const handleDecrementPage = () => {
-    dispatch(getProducts(pagination.currentPage - 1));
+    dispatch(getProducts({ page: pagination.currentPage - 1 }));
   };
   const handleIncrementPage = () => {
-    dispatch(getProducts(pagination.currentPage + 1));
+    dispatch(getProducts({ page: pagination.currentPage + 1 }));
   };
 
   useEffect(() => {
@@ -48,21 +50,43 @@ function Catalog () {
   }, [pagination]);
 
   useEffect(() => {
-    dispatch(getProducts(pagination.currentPage));
+    dispatch(getProducts({ page: pagination.currentPage }));
     dispatch(getCategories());
     dispatch(getCart());
   }, []);
+
+  const handleSearch = () => {
+    dispatch(getProducts({ search: inputSearch }));
+    document.getElementById('search')?.blur();
+  }
+  const handleEnterKeySearch = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter') {
+      handleSearch();
+    }
+  };
 
   return (
     <main className={styles.main}>
       <div className={styles.toolbarWrapper}>
         <div className={styles.toolbar}>
         <h2 className={styles.title}>Каталог</h2>
-        <div className={styles.searchWrapper} onClick={() => {document.getElementById('search')?.focus()}}>
-          <label htmlFor='search'>
+        <div
+          className={styles.searchWrapper}
+          onClick={(event) => {!event.isPropagationStopped() && document.getElementById('search')?.focus()}}
+        >
+          <label className={styles.searchButton} onClick={(event) => {event.stopPropagation(); handleSearch()}}>
             <img className={styles.searchIcon} src={searchIcon} alt='' />
           </label>
-          <input id='search' type='text' placeholder='Пошук'></input>
+          <input
+            id='search'
+            type='text'
+            maxLength={50}
+            placeholder='Пошук'
+            value={inputSearch}
+            onChange={(event) => {setInputSearch(event.target.value)}}
+            onFocus={(event) => {event.target.select()}}
+            onKeyDown={handleEnterKeySearch}
+          ></input>
         </div>
         </div>
       </div>
@@ -87,7 +111,7 @@ function Catalog () {
             );
           })
         ) : (
-          <h3 className={styles.errorMessage}>Каталог порожній</h3>
+          <h3 className={styles.errorMessage}>Не знайдено товарів</h3>
         )}
       </div>
       <div className={styles.pagesWrapper}>
