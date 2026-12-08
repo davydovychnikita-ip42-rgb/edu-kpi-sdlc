@@ -3,6 +3,7 @@ import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { getOrder, payForOrder } from './orderSlice';
 import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router';
+import type { PaymentResult } from '../../types/orderTypes';
 
 function PaymentPage() {
   const currentOrderId = useAppSelector((state) => state.order.currentOrder?.id);
@@ -11,11 +12,14 @@ function PaymentPage() {
 
   const dispatch = useAppDispatch();
 
-  const handlePayForOrder = () => {
+  const handlePayForOrder = async () => {
     if (!currentOrderId) {
       return;
     }
-    dispatch(payForOrder({ orderId: currentOrderId }));
+    const resultPayment = (await dispatch(payForOrder({ orderId: currentOrderId }))).payload as { status: string, data: PaymentResult };
+    if (resultPayment.data.payload.status === 'SUCCESS') {
+      navigate('success');
+    }
   };
 
   const navigate = useNavigate();
@@ -29,7 +33,7 @@ function PaymentPage() {
   }, []);
 
   useEffect(() => {
-    if (currentOrderStatus === 'Paid' || currentPaymentStatus === 'SUCCESS') {
+    if (currentOrderStatus === 'Paid') {
       navigate('success');
     }
   }, [currentOrderStatus, currentPaymentStatus]);

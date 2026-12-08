@@ -2,6 +2,7 @@ import { createAsyncThunk, createSlice, isAnyOf } from "@reduxjs/toolkit";
 import type { PaymentResult, OrderType } from "../../types/orderTypes";
 import { http } from "../../app/api/http";
 import type { RequestStatus } from "../../types/types";
+import { ParseErrorMessage } from "../../utils/utils";
 
 interface OrderState {
   currentOrder: OrderType | null,
@@ -42,7 +43,10 @@ const orderSlice = createSlice({
   name: 'order',
   initialState,
   reducers: {
-
+    setInitialOrder: (state) => {
+      state.status = 'idle';
+      state.error = null;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -76,10 +80,11 @@ const orderSlice = createSlice({
           checkout.rejected, payForOrder.rejected, getOrdersHistory.rejected, getOrder.rejected,
         ), (state, action) => {
           state.status = 'failed';
-          state.error = action.error.message ?? 'Request failed';
+          state.error = action.error.message ? ParseErrorMessage(action.error.message) : 'Помилка';
         },
       )
   }
 });
 
+export const { setInitialOrder } = orderSlice.actions;
 export default orderSlice.reducer;

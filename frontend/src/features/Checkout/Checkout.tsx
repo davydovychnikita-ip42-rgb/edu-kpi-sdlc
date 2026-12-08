@@ -1,9 +1,10 @@
 import styles from './Checkout.module.css';
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { checkout } from './orderSlice';
+import { checkout, setInitialOrder } from './orderSlice';
 import type { OrderType } from '../../types/orderTypes';
+import { getCart } from '../Cart/cartSlice';
 
 function Checkout () {
   const cartItems = useAppSelector((state) => state.cart.items);
@@ -16,15 +17,28 @@ function Checkout () {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
 
+  const errorMessage = useAppSelector((state) => state.order.error);
+
   const handleCheckout = async () => {
     if (!address) {
       setAddressClass(styles.warning);
       return;
     }
     setAddressClass('');
-    const createdOrder = (await dispatch(checkout(address))).payload as OrderType;
+    const result = await dispatch(checkout(address));
+    if ((result as { error: Object }).error !== undefined) {
+      return;
+    }
+    const createdOrder = result.payload as OrderType;
     navigate(`/order/${createdOrder.id}`);
   };
+
+  useEffect(() => {
+    dispatch(setInitialOrder());
+    if (cartItems.length === 0) {
+      dispatch(getCart());
+    }
+  }, []);
 
   return (
     <main>
@@ -43,6 +57,7 @@ function Checkout () {
         <h3 className={styles.total}>До сплати: <u>{total}</u> гривень</h3>
       </div>
       <div className="container">
+        <p className='errorMessage'>{errorMessage}</p>
         <div className='inputWrapper'>
           <label htmlFor='addressInput'>Адреса доставки</label>
           <input className={addressClass} type='text' placeholder='Введіть адресу доставки...' id='addressInput' value={address} onChange={(e) => {setAddress(e.target.value)}}></input>

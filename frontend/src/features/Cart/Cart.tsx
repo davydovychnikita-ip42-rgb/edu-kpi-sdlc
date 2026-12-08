@@ -3,7 +3,8 @@ import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import Product from '../../components/Product/Product';
 import styles from './Cart.module.css';
 import CartItemQuantity from './CartItemQuantity/CartItemQuantity';
-import { clearCart, removeProductFromCart, setProductQuantityInCart } from './cartSlice';
+import { clearCart, getCart, removeProductFromCart, setProductQuantityInCart } from './cartSlice';
+import { useEffect } from 'react';
 
 function Cart () {
   const cart = useAppSelector((state) => state.cart.items);
@@ -19,6 +20,10 @@ function Cart () {
   const handleClearCart = () => {
     dispatch(clearCart());
   };
+
+  useEffect(() => {
+    dispatch(getCart());
+  }, []);
 
   return (
     <main>
