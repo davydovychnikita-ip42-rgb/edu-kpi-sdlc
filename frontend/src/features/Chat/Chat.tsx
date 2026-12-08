@@ -35,10 +35,10 @@ function Chat() {
         <h2>Чат з {currentChat !== null ? currentChat.peerName : 'Невідомо'}</h2>
       </div>
       <div className={styles.chatContainer}>
-        {messages.map((message) => {
+        {messages.filter((message) => message?.senderId === chatParams.peerId || message?.receiverId === chatParams.peerId).map((message) => {
           return message !== undefined && (
             <div key={message.id} className={`${styles.message} ${userId !== undefined && message !== undefined && message.senderId === userId ? styles.own : ''}`}>
-              <h4>{message.senderName}{userId !== undefined && message.senderId === userId ? ' (Ви)' : ''}</h4>
+              <h4>{message.senderName ?? (message.senderId === chatParams.peerId ? currentChat?.peerName : '')}{userId !== undefined && message.senderId === userId ? ' (Ви)' : ''}</h4>
               <p>{message.messageText}</p>
             </div>
           )

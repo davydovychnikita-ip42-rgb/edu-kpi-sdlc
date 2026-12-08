@@ -3,6 +3,7 @@ import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { getOrdersHistory } from "../Checkout/orderSlice";
 import { useEffect } from "react";
 import SendMessage from "../Chat/SendMessage";
+import DeliveryStatus from "../Delivery/DeliveryStatus";
 
 function OrdersHistory() {
   const orders = useAppSelector((state) => state.order.ordersHistory);
@@ -33,6 +34,8 @@ function OrdersHistory() {
               })}
               <p><b>Вартість замовлення: {order.total_amount}</b></p>
               <p>Статус: {order.status}</p>
+              <p>Адреса: {order.delivery_address}</p>
+              <DeliveryStatus orderId={order.id} />
               {order.status === 'AwaitingPayment' && (
                 <Link to={`/order/${order.id}`}>
                   Оплатити
